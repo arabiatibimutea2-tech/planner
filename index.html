@@ -1625,6 +1625,13 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 
 .srep{display:flex; flex-direction:column; gap:8px; padding:10px; border:1.5px dashed var(--line); border-radius:12px; background:var(--field); margin:4px 0}
 .tmap .tfloat .srep{border:0; padding:0; margin:0}
+
+.ltgrid{grid-template-columns:1fr 1fr 1fr}
+.ltgrid .ltedit,.ltgrid .ltgoal{grid-column:1/-1}
+.lth.plan{background:var(--hs-blue,#e3eefb); color:var(--h-blue,#2f6f9f)}
+.ltc.plan{background:color-mix(in srgb, var(--hs-blue,#e3eefb) 55%, var(--surface))}
+.ltc{font-size:13px; padding:8px}
+.lth{font-size:12px; padding:8px}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -2489,7 +2496,7 @@ function stagesCard(g,sec,opt){
   return card;
 }
 /* ---------- سجل الأكاذيب والحقائق ---------- */
-function ltHas(e){return !!(((e.lie||'')+(e.truth||'')).trim()||e.lieInk||e.truthInk)}
+function ltHas(e){return !!(((e.lie||'')+(e.truth||'')+(e.plan||'')).trim()||e.lieInk||e.truthInk||e.planInk)}
 function liesView(root,meta){
   if(!Array.isArray(S.liesTruths)) S.liesTruths=[];
   var A=S.liesTruths, ed=A.filter(function(e){return e.id===ui.ltEdit})[0]||null;
@@ -2497,12 +2504,12 @@ function liesView(root,meta){
   root.append(h('section',{class:'card field ltintro'},
     h('div',{class:'ehead'},h('h3',{class:'block-t'},'سجلّ الأكاذيب والحقائق'),btn('فكرة جديدة',{icon:'plus',cls:'small primary',on:function(){
       if(ed&&!ltHas(ed)) S.liesTruths=S.liesTruths.filter(function(x){return x!==ed});
-      var e={id:uid(),at:dkey(today()),lie:'',lieInk:'',truth:'',truthInk:'',goal:''}; S.liesTruths.unshift(e); ui.ltEdit=e.id; touch('liesTruths'); rerender();
+      var e={id:uid(),at:dkey(today()),lie:'',lieInk:'',truth:'',truthInk:'',plan:'',planInk:'',goal:''}; S.liesTruths.unshift(e); ui.ltEdit=e.id; touch('liesTruths'); rerender();
       setTimeout(function(){var f=$('.ltedit textarea.txt'); if(f) try{f.focus()}catch(x){}},40);
     }})),
-    h('p',{class:'sub'},'لثبات النعمة: اكتبي الفكرة الكاذبة التي تتكرر، وأمامها الحقيقة التي تثبتين عليها.')));
+    h('p',{class:'sub'},'لثبات النعمة: اكتبي الفكرة الكاذبة التي تتكرر، وأمامها الحقيقة التي تثبتين عليها، وخطوة عملية صغيرة تسوينها.')));
   var grid=h('div',{class:'ltgrid',role:'table','aria-label':'سجل الأكاذيب والحقائق'},
-    h('div',{class:'lth lie',role:'columnheader'},'✗ الفكرة الكاذبة التي تتكرر'),h('div',{class:'lth truth',role:'columnheader'},'✓ الحقيقة التي أثبت عليها'));
+    h('div',{class:'lth lie',role:'columnheader'},'✗ الفكرة الكاذبة التي تتكرر'),h('div',{class:'lth truth',role:'columnheader'},'✓ الحقيقة التي أثبت عليها'),h('div',{class:'lth plan',role:'columnheader'},'👣 خطة عملية صغيرة'));
   var shown=A.filter(function(e){return e===ed||ltHas(e)});
   if(!shown.length){ root.append(grid,h('div',{class:'empty'},'لا توجد أفكار بعد. اضغطي «فكرة جديدة».')); return; }
   shown.forEach(function(e){
@@ -2511,6 +2518,7 @@ function liesView(root,meta){
       grid.append(h('div',{class:'ltedit',role:'row'},
         h('div',{class:'field'},h('label',{class:'lbl'},'الفكرة الكاذبة التي تتكرر'),noteField({obj:e,key:'lie',inkKey:'lieInk',sec:'liesTruths',ph:'مثل: «تأخرت النعمة، لن تتحقق»',label:'الفكرة الكاذبة',rows:2})),
         h('div',{class:'field'},h('label',{class:'lbl'},'الحقيقة التي أثبت عليها'),noteField({obj:e,key:'truth',inkKey:'truthInk',sec:'liesTruths',ph:'مثل: «ما يحدث الآن تهيئة، وليس تأخيرًا»',label:'الحقيقة',rows:2})),
+        h('div',{class:'field'},h('label',{class:'lbl'},'خطة عملية صغيرة'),noteField({obj:e,key:'plan',inkKey:'planInk',sec:'liesTruths',ph:'مثل: «أكتب ٣ نعم كل صباح»',label:'خطة عملية صغيرة',rows:2})),
         h('div',{class:'field'},h('label',{class:'lbl'},'الهدف المرتبط (اختياري)'),goalSelect(e,'goal','liesTruths')),
         h('div',{class:'row'},btn('تم',{icon:'check',cls:'primary small',on:close}),
           btn('حذف',{icon:'trash',cls:'ghost small',on:function(){paperConfirm($('.ltedit'),'حذف هذه الفكرة؟',function(){S.liesTruths=S.liesTruths.filter(function(x){return x!==e}); dropBlobs(e); ui.ltEdit=''; touch('liesTruths'); rerender();})}}))));
@@ -2518,7 +2526,7 @@ function liesView(root,meta){
     }
     function open(){ if(ed&&!ltHas(ed)) S.liesTruths=S.liesTruths.filter(function(x){return x!==ed}); ui.ltEdit=e.id; rerender(); }
     var row=h('div',{class:'ltrow',role:'row',tabindex:'0','aria-label':'تعديل',onclick:open,onkeydown:function(k){if(k.key==='Enter') open();}},
-      h('div',{class:'ltc lie',role:'cell'},cellTxt(e,'lie')),h('div',{class:'ltc truth',role:'cell'},cellTxt(e,'truth')),
+      h('div',{class:'ltc lie',role:'cell'},cellTxt(e,'lie')),h('div',{class:'ltc truth',role:'cell'},cellTxt(e,'truth')),h('div',{class:'ltc plan',role:'cell'},cellTxt(e,'plan')),
       gl?h('div',{class:'ltgoal'},h('span',{class:'chip t-'+gl.hue},'🎯 '+gl.title)):null);
     grid.append(row);
   });
@@ -3058,7 +3066,7 @@ VIEWS.plan=function(root,meta){
       if(L.pic){var ps=picOf(x); L.pic.hidden=!ps; if(ps) L.pic.src=ps;}
       L.b.textContent=wrap4(x.t||'هدف فرعي'); L.d.textContent=[whenTxt(x.d,''),m.length?n(dn)+'/'+n(m.length):''].filter(Boolean).join(' · ');
     } else {
-      L.b.textContent=wrap4(stepName(x)); if(x.rep){var rq=stepRepCount(x); L.d.textContent='🔁 '+(x.rep.type==='daily'?'يوميًا':'أيام محددة')+' · '+n(rq.d)+' من '+n(rq.t); L.d.classList.remove('late'); L.d.hidden=false; } else L.d.textContent=x.d?(whenTxt(x.d,x.tm)+(x.tm?'':' · '+((PERIODS.filter(function(q){return q[0]===stepPeriod(x)})[0]||[])[1]||''))):''; L.d.classList.toggle('late',lateOf(x.d,x.tm,x.done));
+      L.b.textContent=wrap4(stepName(x)); if(x.rep){var rq=stepRepCount(x); L.d.textContent='🔁 '+(x.rep.type==='daily'?'يوميًا':'أيام محددة')+' · '+n(rq.d)+' من '+n(rq.t); L.d.classList.remove('late'); L.d.hidden=false; } else L.d.textContent=x.d?((x.sr?'↻ ':'')+whenTxt(x.d,x.tm)+(x.tm?'':' · '+((PERIODS.filter(function(q){return q[0]===stepPeriod(x)})[0]||[])[1]||''))):''; L.d.classList.toggle('late',lateOf(x.d,x.tm,x.done));
     }
     L.d.hidden=!L.d.textContent;
     L.node.setAttribute('aria-pressed',x.done?'true':'false'); L.node.classList.toggle('done',!!x.done); L.lab.classList.toggle('done',!!x.done);
@@ -3152,7 +3160,7 @@ VIEWS.plan=function(root,meta){
       its.push({label:'تأجيل أسبوعًا',icon:'right',on:function(){postpone(x,7)}});
     }
     its.push({label:kind==='sub'?'تعديل الاسم':'تعديل الخطوة',icon:'pen',on:function(){rename(x,kind)}});
-    if(kind==='step') its.push({label:x.rep?'🔁 تعديل التكرار':'🔁 تكرار الخطوة',icon:'repeat',on:function(){ floatAt(p.y+30,[stepRepPanel(x,function(){closeFloat(); drawSteps(); prog();})]); }});
+    if(kind==='step') its.push({label:x.sr?'🔁 تعديل التكرار':'🔁 تكرار الخطوة',icon:'repeat',on:function(){ floatAt(p.y+30,[stepRepPanel(x,function(){closeFloat(); drawSteps(); prog();})]); }});
     if(kind==='step') its.push({label:x.hid?('🔁 مرتبطة بعادة: '+(habitShort(x.hid)||'—')):'ربط بعادة',icon:'link',on:function(){
       var chips=HABITS.map(function(hb){return h('button',{type:'button',class:'chorechip','aria-pressed':x.hid===hb.id?'true':'false',onclick:function(){x.hid=hb.id; stepChanged(g,x); touch('goals'); closeFloat(); paintLab(x.id); toast('ارتبطت بعادة «'+(hb.short||hb.name)+'». في يومها تظهر الخطوة بدل العادة في المهام');}},h('span',{class:'mhpic tico'},habitArt(hb)),h('span',{},hb.short||hb.name))});
       floatAt(p.y+30,[h('b',{class:'tft'},'ربط الخطوة بعادة'),h('p',{class:'sub tiny'},'في يوم الخطوة تظهر الخطوة بس في المهام، ولما تنجزينها تنحسب العادة بعد.'),h('div',{class:'chorechips'},chips),
@@ -3187,6 +3195,7 @@ VIEWS.plan=function(root,meta){
   function drawSteps(){
     steps.replaceChildren(); labs={}; subPaints=[]; floatP=null;
     if(!g.subs) g.subs=[];
+    g.steps.slice().forEach(function(x){ if(x.rep) expandRep(g,x); });
     var order=goalOrder(g);
     var all=[{start:1}].concat(order,[{end:1}]), GAP=104, TOP=78, prevX=74;
     mapPts=all.map(function(it,i){
@@ -4426,20 +4435,35 @@ function toggleStepOn(g,st,day){
   if(st.done!==was) stepChanged(g,st); else { touch('goals'); if(v) toast('أحسنتِ! '+(q.t?n(q.d)+' من '+n(q.t)+' أيام':'سُجّل اليوم')+' في «'+(st.t||'الخطوة')+'»'); }
   return v;
 }
+function goalOfStep(st){return S.goals.filter(function(g){return (g.steps||[]).indexOf(st)>=0})[0]}
+function expandRep(g,st){
+  if(!st.rep||!g) return 0; var r=st.rep, sr=st.sr||('r'+uid()), dates=[], d=parseKey(st.d), end=parseKey(r.until), lim=0;
+  while(d&&end&&d<=end&&lim<400){ var k=dkey(d), ok=r.type==='daily'||(r.days||[]).indexOf(d.getDay())>=0; if(ok) dates.push(k); d=addDays(d,1); lim++; }
+  dates=dates.slice(0,120);
+  // remove not-done siblings after this one, then add new ones
+  g.steps=g.steps.filter(function(x){return !(x!==st&&x.sr===sr&&!x.done&&x.d>=st.d)});
+  var have={}; g.steps.forEach(function(x){if(x.sr===sr) have[x.d]=1});
+  if(dates.length&&dates[0]!==st.d){ st.d=dates[0]; }
+  st.sr=sr; var idx=g.steps.indexOf(st), made=0;
+  dates.forEach(function(k){ if(k===st.d||have[k]) return; var c={id:uid(),t:st.t||'',ink:'',done:false,d:k,tm:st.tm||'',pk:st.pk||'',sub:st.sub||'',sr:sr};
+    if(st.emo) c.emo=st.emo; else if(picOf(st)) c.pic=copyPic(st); if(st.hid) c.hid=st.hid; g.steps.splice(++idx,0,c); made++; });
+  if(st.dn&&st.dn[st.d]) st.done=true;
+  delete st.rep; delete st.dn; touch('goals'); return made+1;
+}
 function stepRepPanel(st,onDone){
-  var r=st.rep?JSON.parse(JSON.stringify(st.rep)):{type:'daily',days:[],until:''};
+  var r=st.rep?JSON.parse(JSON.stringify(st.rep)):{type:'daily',days:[],until:''}; if(st.sr&&!st.rep){var g0=goalOfStep(st); var sib=g0?g0.steps.filter(function(x){return x.sr===st.sr}).map(function(x){return x.d}).sort():[]; if(sib.length) r.until=sib[sib.length-1];}
   var typ=h('select',{class:'txt','aria-label':'نوع التكرار'},h('option',{value:'daily'},'كل يوم'),h('option',{value:'days'},'أيام محددة')); typ.value=r.type==='days'?'days':'daily';
   var wd=h('div',{class:'wdpick',role:'group','aria-label':'الأيام'});
   ['ح','ن','ث','ر','خ','ج','س'].forEach(function(lb,k){var b=h('button',{type:'button',class:'wdb','aria-pressed':(r.days||[]).indexOf(k)>=0?'true':'false',title:WD_SHORT[k],onclick:function(){var i=r.days.indexOf(k); if(i>=0) r.days.splice(i,1); else r.days.push(k); b.setAttribute('aria-pressed',i>=0?'false':'true');}},lb); wd.append(b);});
   var st0=h('input',{class:'txt',type:'date',value:st.d||dkey(today()),'aria-label':'يبدأ من'}), un=h('input',{class:'txt',type:'date',value:r.until||'','aria-label':'حتى'});
   function sync(){wd.hidden=typ.value!=='days'} typ.addEventListener('change',sync); sync();
-  return h('div',{class:'srep'},h('b',{class:'tft'},'🔁 تكرار الخطوة'),h('p',{class:'sub tiny'},'تظهر الخطوة في المهام كل يوم تتكرر فيه، وتنحسب منجزة لما تخلص كل أيامها.'),
+  return h('div',{class:'srep'},h('b',{class:'tft'},'🔁 تكرار الخطوة'),h('p',{class:'sub tiny'},'تنضاف نسخة من الخطوة لكل يوم في خطة الهدف بتاريخها، وتظهر كل وحدة في مهام يومها.'),
     h('div',{class:'tfrow'},h('label',{class:'lbl'},'التكرار'),typ),wd,h('div',{class:'tfrow'},h('label',{class:'lbl'},'يبدأ من'),st0),h('div',{class:'tfrow'},h('label',{class:'lbl'},'حتى'),un),
     h('div',{class:'row'},btn('حفظ التكرار',{icon:'check',cls:'primary small',on:function(){
         if(!un.value){toast('اختاري تاريخ النهاية'); return;} if(typ.value==='days'&&!r.days.length){toast('اختاري الأيام'); return;}
         st.d=st0.value||dkey(today()); st.rep={type:typ.value,days:typ.value==='days'?r.days.slice():[],until:un.value};
-        var q=stepRepCount(st); st.done=!!(q.t&&q.d>=q.t); touch('goals'); toast('تتكرر الخطوة '+n(q.t)+' أيام'); onDone&&onDone(); }}),
-      st.rep?btn('إلغاء التكرار',{cls:'small ghost',on:function(){delete st.rep; delete st.dn; touch('goals'); toast('أُلغي التكرار'); onDone&&onDone();}}):null,
+        var g=goalOfStep(st), cnt=expandRep(g,st); toast('أُضيفت '+n(cnt)+' خطوات بتواريخها في خطة الهدف'); onDone&&onDone(); }}),
+      st.sr?btn('حذف التكرارات القادمة',{cls:'small ghost',on:function(){var g=goalOfStep(st); if(g){var b0=g.steps.length; g.steps=g.steps.filter(function(x){return !(x!==st&&x.sr===st.sr&&!x.done&&x.d>st.d)}); toast('حُذفت '+n(b0-g.steps.length)+' خطوات'); delete st.sr; touch('goals');} onDone&&onDone();}}):null,
       btn('إغلاق',{cls:'small ghost',on:function(){onDone&&onDone(true)}})));
 }
 function daySteps(day,pk){var out=[]; S.goals.forEach(function(g){g.steps.forEach(function(st){ if(st.kind!=='rew'&&stepOnDay(st,day)&&stepPeriod(st)===pk&&hasTxt(st)) out.push({g:g,st:st}); })}); return out}
@@ -4634,7 +4658,7 @@ VIEWS.todo=function(root,meta){
       var sIco=pickImage(function(src){clearPic(st); delete st.emo; st.pic='p'+uid(); putBlob(st.pic,{t:'pic',src:src}); touch('goals'); rerender();});
       var menuB=menuButton('خيارات الخطوة',function(){
         var its=[{label:'كبسولة تركيز (مؤقت)',icon:'bell',on:function(){scp.replaceChildren(capPanel(day,{id:'s:'+st.id,text:st.t||'خطوة'},function(){scp.replaceChildren()}));}},
-          {label:st.rep?'🔁 تعديل التكرار':'🔁 تكرار الخطوة',icon:'repeat',on:function(){scp.replaceChildren(stepRepPanel(st,function(){scp.replaceChildren(); rerender();}));}},
+          {label:st.sr?'🔁 تعديل التكرار':'🔁 تكرار الخطوة',icon:'repeat',on:function(){scp.replaceChildren(stepRepPanel(st,function(){scp.replaceChildren(); rerender();}));}},
           {label:'🧺 اختيار أيقونة جاهزة',icon:'star',on:function(){iconPicker(function(e){clearPic(st); st.emo=e; touch('goals'); rerender();},st.emo)}},
           {label:picOf(st)?'تغيير الصورة':'صورة من الجهاز',icon:'image',on:function(){try{sIco.click()}catch(e){}}},
           (picOf(st)||st.emo)?{label:'إزالة الأيقونة',icon:'x',on:function(){clearPic(st); delete st.emo; touch('goals'); rerender();}}:null,
@@ -4649,7 +4673,7 @@ VIEWS.todo=function(root,meta){
         return its;
       });
       row=h('div',{class:'stepr mrow'+(sdo?' done':'')},chk,picOf(st)?h('span',{class:'mhpic tico'},h('img',{src:picOf(st),alt:''})):(st.emo?h('span',{class:'mhpic tico emo'},emoNode(st.emo)):(goalSrc(g)?h('span',{class:'mhpic tico'},h('img',{src:goalSrc(g),alt:''})):null)),
-        h('div',{class:'stbody'},h('div',{class:'tnamerow'},(st.hid||st.rep)?h('span',{class:'rpi','aria-label':'تتكرر'},ic('repeat')):null,nfield),
+        h('div',{class:'stbody'},h('div',{class:'tnamerow'},(st.hid||st.rep||st.sr)?h('span',{class:'rpi','aria-label':'تتكرر'},ic('repeat')):null,nfield),
           h('div',{class:'chips'},st.hid&&habitShort(st.hid)?h('span',{class:'chip'},habitShort(st.hid)):null,h('span',{class:'chip t-'+g.hue},'🎯 '+g.title),st.tm?h('span',{class:'chip'},'الساعة '+fmtTime(st.tm)):null,stc.length?h('span',{class:'chip capchip'},h('span',{class:'capico sm','aria-hidden':'true'}),'×'+n(stc.length)):null)),menuB);
       box.append(h('div',{class:'trw','data-k':'s:'+st.id},row,scp,panel,sIco));
     }
