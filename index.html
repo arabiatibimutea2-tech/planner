@@ -1665,6 +1665,9 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 .pcephead{display:flex; align-items:center; gap:8px}
 .pcephead b{flex:1}
 .pcep.done b{color:#a9a9a9}
+
+.pubr .habn{font-weight:600; font-size:16px}
+.todo .mrow.pubr.done .habn{color:#9a9a9a!important; -webkit-text-fill-color:#9a9a9a}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -3639,6 +3642,8 @@ function pcMonth(mk){ var P=pcData(); var M=P.months[mk]; if(!M){M=P.months[mk]=
 function pcDay(mk,day){ var P=pcData(), M=pcMonth(mk), d=parseKey(day), wd=d.getDay(), it=M.items[day]||{}, out=[];
   P.series.forEach(function(se){ var x=it[se.id]||{}; var ruled=(M.rules[se.id]||[]).indexOf(wd)>=0; if((ruled&&!x.off)||x.add) out.push({se:se,x:x,ruled:ruled}); }); return out; }
 function pcItem(mk,day,sid){ var M=pcMonth(mk); if(!M.items[day]) M.items[day]={}; if(!M.items[day][sid]) M.items[day][sid]={}; return M.items[day][sid]; }
+function dayPubs(day,pk){ var P=S.pubcal; if(!P||!P.months||!P.months[day.slice(0,7)]||!Array.isArray(P.series)) return [];
+  return pcDay(day.slice(0,7),day).filter(function(o){return (validPk(o.se.pk)?o.se.pk:'dhuhr')===pk}); }
 VIEWS.pubcal=function(root,meta){
   root.append(secHead(meta));
   var P=pcData(), t=today();
@@ -4634,6 +4639,7 @@ function choresAuto(day){
   if(made) touch('chores');
 }
 function todoCount(day){var t=0,dn=0; PERIODS.forEach(function(p){
+  dayPubs(day,p[0]).forEach(function(o){t++; if(o.x.done) dn++;});
   dayHabits(day,p[0]).forEach(function(hb){t++; if(habitDoneOn(hb,day)) dn++;});
   todoList(day,p[0]).forEach(function(x){if(hasTxt(x)){t++; if(taskDone(x,day)) dn++;}});
   daySteps(day,p[0]).forEach(function(it){t++; if(stepDoneOn(it.st,day)) dn++;});
@@ -4722,6 +4728,18 @@ VIEWS.todo=function(root,meta){
     topRow));
   function prog(){var c=todoCount(day); bar.style.width=(c.t?Math.round(c.d/c.t*100):0)+'%'; plab.textContent=c.t?n(c.d)+' من '+n(c.t)+' مهام':'لا توجد مهام بعد';}
   var periodUps=[];
+  function pubRow(o,box,after){
+    var se=o.se, row, mk=day.slice(0,7);
+    var chk=h('button',{type:'button',class:'chk','aria-pressed':o.x.done?'true':'false','aria-label':'نُشر',onclick:function(){var x=pcItem(mk,day,se.id); x.done=!x.done; o.x=x; touch('pubcal'); chk.setAttribute('aria-pressed',x.done?'true':'false'); row.classList.toggle('done',!!x.done); if(x.done) toast('مبروك! نُشرت «'+(se.name||'')+'» ✓'); if(after) after(); prog();}},h('b',{},ic('check')));
+    var menuB=menuButton('خيارات النشر',function(){
+      var its=[{label:'فتح تقويم النشر',icon:'right',on:function(){ui.pcMonth=mk; ui.pcDay=day; go('pubcal')}},{head:'فترة «'+(se.name||'')+'» في المهام'}];
+      PERIODS.forEach(function(q){ if(q[0]!==(validPk(se.pk)?se.pk:'dhuhr')) its.push({label:q[1],icon:'right',on:function(){se.pk=q[0]; touch('pubcal'); rerender(); toast('صارت في '+q[1]);}}); });
+      return its;
+    });
+    row=h('div',{class:'stepr mrow pubr'+(o.x.done?' done':'')},chk,h('span',{class:'mhpic tico emo'},emoNode(se.emo||'📺')),
+      h('div',{class:'stbody'},h('b',{class:'habn'},(se.name||'نشر')+(o.x.title?' · '+o.x.title:'')),h('div',{class:'chips'},h('span',{class:'chip'},'تقويم النشر'))),menuB);
+    box.append(h('div',{class:'trw','data-k':'p:'+se.id},row));
+  }
   function habitRow(hb,box,after){
     var dn=habitDoneOn(hb,day), row, cp=h('div',{}), hc=capsFor(day,'h:'+hb.id);
     var chk=h('button',{type:'button',class:'chk','aria-pressed':dn?'true':'false','aria-label':'أنجزت '+hb.name,onclick:function(){var dq=parseKey(day); toggleHabit(hb.id,dq.getFullYear(),dq.getMonth(),dq.getDate()); var v=habitDoneOn(hb,day); chk.setAttribute('aria-pressed',v?'true':'false'); row.classList.toggle('done',v); if(v){rpEarned(hb); toast('سُجّلت عادة «'+(hb.short||hb.name)+'» ✓');} if(after) after(); prog();}},h('b',{},ic('check')));
@@ -4740,7 +4758,7 @@ VIEWS.todo=function(root,meta){
 
   PERIODS.forEach(function(p){
     var pk=p[0], box=h('div',{class:'list'}), cnt=h('span',{class:'chip'},'');
-    function upC(){var l=todoList(day,pk).filter(hasTxt), sl=daySteps(day,pk), hl=dayHabits(day,pk), tot=l.length+sl.length+hl.length, dn=l.filter(function(x){return taskDone(x,day)}).length+sl.filter(function(x){return stepDoneOn(x.st,day)}).length+hl.filter(function(hb){return habitDoneOn(hb,day)}).length; cnt.textContent=tot?n(dn)+'/'+n(tot):'—';}
+    function upC(){var l=todoList(day,pk).filter(hasTxt), sl=daySteps(day,pk), hl=dayHabits(day,pk), pl=dayPubs(day,pk), tot=l.length+sl.length+hl.length+pl.length, dn=pl.filter(function(o){return o.x.done}).length+l.filter(function(x){return taskDone(x,day)}).length+sl.filter(function(x){return stepDoneOn(x.st,day)}).length+hl.filter(function(hb){return habitDoneOn(hb,day)}).length; cnt.textContent=tot?n(dn)+'/'+n(tot):'—';}
     function stepRow(it){
       var g=it.g, st=it.st, row, panel=h('div',{class:'reppanel',hidden:true});
       var sdo=stepDoneOn(st,day); var chk=h('button',{type:'button',class:'chk','aria-pressed':sdo?'true':'false','aria-label':'تمت الخطوة',onclick:function(){var v=toggleStepOn(g,st,day); chk.setAttribute('aria-pressed',v?'true':'false'); row.classList.toggle('done',v); upC(); prog();}},h('b',{},ic('check')));
@@ -4888,6 +4906,7 @@ VIEWS.todo=function(root,meta){
       });
       daySteps(day,pk).forEach(function(it){stepRow(it)});
       dayHabits(day,pk).forEach(function(hb){habitRow(hb,box,upC)});
+      dayPubs(day,pk).forEach(function(o){pubRow(o,box,upC)});
       orderBox(box,day+'|'+pk);
     }
     var draft=ui.todoDraft[pk]||(ui.todoDraft[pk]={text:'',ink:''});
