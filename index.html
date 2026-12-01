@@ -1668,6 +1668,13 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 
 .pubr .habn{font-weight:600; font-size:16px}
 .todo .mrow.pubr.done .habn{color:#9a9a9a!important; -webkit-text-fill-color:#9a9a9a}
+
+.pcdots i.notitle{background:var(--field)!important; border:2px dashed var(--c); color:var(--c); font-weight:800; width:15px; height:15px; box-sizing:border-box; font-size:10px}
+.pcnt{color:#c0392b}
+.pcleg2{color:var(--muted)}
+.pcleg2 i{width:14px!important; height:14px!important; display:inline-grid!important; place-items:center; font-style:normal; font-size:9px; background:#8a8a8a!important; color:#fff; border-radius:50%}
+.pcleg2 i.notitle{background:transparent!important; border:2px dashed #8a8a8a; color:#8a8a8a; box-sizing:border-box; font-weight:800}
+.pcleg2 i.done{opacity:.55}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -3676,18 +3683,18 @@ VIEWS.pubcal=function(root,meta){
   }
   root.append(sc);
   // summary
-  var tot=0, pub=0; for(var d=1;d<=dim;d++){ pcDay(mk,dkey(new Date(y,m,d))).forEach(function(o){tot++; if(o.x.done) pub++;}); }
-  if(tot) root.append(h('p',{class:'pcsum'},'في '+MONTHS[m]+': ',h('b',{},n(tot)),' نشر مخطط، نُشر منها ',h('b',{},n(pub)),' ✓'));
+  var tot=0, pub=0, nt=0; for(var d=1;d<=dim;d++){ pcDay(mk,dkey(new Date(y,m,d))).forEach(function(o){tot++; if(o.x.done) pub++; else if(!((o.x.title||'').trim())) nt++;}); }
+  if(tot) root.append(h('p',{class:'pcsum'},'في '+MONTHS[m]+': ',h('b',{},n(tot)),' نشر مخطط، نُشر منها ',h('b',{},n(pub)),' ✓',nt?h('span',{class:'pcnt'},' · ',h('b',{},n(nt)),' بدون عنوان بعد'):null));
   // grid
   var g=h('div',{class:'pcgrid'}); ['ح','ن','ث','ر','خ','ج','س'].forEach(function(lb){g.append(h('span',{class:'pcwh'},lb))});
   var first=new Date(y,m,1).getDay(); for(var e=0;e<first;e++) g.append(h('span',{class:'pcempty'}));
   var tk=dkey(t);
   for(var d2=1;d2<=dim;d2++){ (function(d2){ var k=dkey(new Date(y,m,d2)), L=pcDay(mk,k);
-    g.append(h('button',{type:'button',class:'pcday'+(k===tk?' today':'')+(ui.pcDay===k?' sel':''),'aria-label':n(d2)+' '+MONTHS[m]+(L.length?' · '+L.length+' نشر':''),onclick:function(){ui.pcDay=ui.pcDay===k?'':k; rerender(); setTimeout(function(){var pnl=$('.pcpanel'); if(pnl) try{pnl.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(x){}},40);}},
-      h('span',{class:'pcd'},n(d2)),h('span',{class:'pcdots'},L.map(function(o){return h('i',{class:'t-'+o.se.hue+(o.x.done?' done':''),title:o.se.name},o.x.done?'✓':'')}))));
+    g.append(h('button',{type:'button',class:'pcday'+(k===tk?' today':'')+(ui.pcDay===k?' sel':''),'aria-label':n(d2)+' '+MONTHS[m]+(L.length?' · '+L.length+' نشر':''),onclick:function(){try{document.activeElement&&document.activeElement.blur()}catch(x){} ui.pcDay=ui.pcDay===k?'':k; rerender(); setTimeout(function(){var pnl=$('.pcpanel'); if(pnl) try{pnl.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(x){}},40);}},
+      h('span',{class:'pcd'},n(d2)),h('span',{class:'pcdots'},L.map(function(o){var nt=!o.x.done&&!((o.x.title||'').trim()); return h('i',{class:'t-'+o.se.hue+(o.x.done?' done':'')+(nt?' notitle':''),title:o.se.name+(nt?' · بدون عنوان':'')},o.x.done?'✓':(nt?'!':''))}))));
   })(d2); }
   root.append(g);
-  if(P.series.length) root.append(h('div',{class:'pcleg'},P.series.map(function(se){return h('span',{class:'t-'+se.hue},h('i',{}),se.name||'—')})));
+  if(P.series.length) root.append(h('div',{class:'pcleg'},P.series.map(function(se){return h('span',{class:'t-'+se.hue},h('i',{}),se.name||'—')})),h('div',{class:'pcleg pcleg2'},h('span',{},h('i',{class:'notitle'},'!'),'ما كتبتِ عنوانه بعد'),h('span',{},h('i',{class:'full'}),'جاهز بعنوانه'),h('span',{},h('i',{class:'done'},'✓'),'نُشر')));
   // day panel
   if(ui.pcDay&&ui.pcDay.slice(0,7)===mk){
     var k2=ui.pcDay, L2=pcDay(mk,k2), dd=parseKey(k2), pnl=h('section',{class:'card field pcpanel'});
@@ -4737,7 +4744,7 @@ VIEWS.todo=function(root,meta){
       return its;
     });
     row=h('div',{class:'stepr mrow pubr'+(o.x.done?' done':'')},chk,h('span',{class:'mhpic tico emo'},emoNode(se.emo||'📺')),
-      h('div',{class:'stbody'},h('b',{class:'habn'},(se.name||'نشر')+(o.x.title?' · '+o.x.title:'')),h('div',{class:'chips'},h('span',{class:'chip'},'تقويم النشر'))),menuB);
+      h('div',{class:'stbody'},h('b',{class:'habn'},(se.name||'نشر')+(o.x.title?' · '+o.x.title:'')),h('div',{class:'chips'},h('span',{class:'chip'},'تقويم النشر'),!o.x.done&&!((o.x.title||'').trim())?h('span',{class:'chip'},'! بدون عنوان بعد'):null)),menuB);
     box.append(h('div',{class:'trw','data-k':'p:'+se.id},row));
   }
   function habitRow(hb,box,after){
