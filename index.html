@@ -2951,9 +2951,13 @@ function accountCard(from,to,label){
   grp('rew','🎁 استحققتِ مكافأتك','rew','ok'); grp('pun','⚠ عليكِ تنفيذ العقاب','pun','bad'); grp('run','⏳ ما زال جاريًا','', 'run');
   return card;
 }
+function goalOpts(){ var out=[]; S.goals.forEach(function(g){ out.push(h('option',{value:g.id},'🎯 '+g.title)); (g.subs||[]).forEach(function(sb){ out.push(h('option',{value:g.id+'|'+sb.id},'　　↳ '+(sb.t||'هدف فرعي'))); }); }); return out; }
+function subById(g,id){return g&&id?(g.subs||[]).filter(function(x){return x.id===id})[0]:null}
+function goalLabel(obj,key){var g=goalById(obj[key]); if(!g) return ''; var sb=subById(g,obj[key+'Sub']); return g.title+(sb?' › '+(sb.t||''):'');}
 function goalSelect(obj,key,sec){
-  var s=h('select',{class:'txt','aria-label':'الهدف المرتبط'},h('option',{value:''},'بدون ربط بهدف'),S.goals.map(function(g){return h('option',{value:g.id},g.title)}));
-  s.value=obj[key]||''; s.addEventListener('change',function(){obj[key]=s.value; touch(sec)}); return s;
+  var s=h('select',{class:'txt','aria-label':'الهدف المرتبط'},h('option',{value:''},'بدون ربط بهدف'),goalOpts());
+  s.value=(obj[key]||'')+(obj[key]&&obj[key+'Sub']?'|'+obj[key+'Sub']:''); if(s.selectedIndex<0) s.value=obj[key]||'';
+  s.addEventListener('change',function(){var p=s.value.split('|'); obj[key]=p[0]||''; if(p[1]) obj[key+'Sub']=p[1]; else delete obj[key+'Sub']; touch(sec)}); return s;
 }
 VIEWS.plan=function(root,meta){
   root.append(secHead(meta));
@@ -3662,8 +3666,8 @@ function pubSyncGoal(g){
     for(var d=1;d<=dim;d++){ var k=dkey(new Date(y,m,d)); pcDay(mk,k).forEach(function(o){ if(o.se===se) want[se.id+'|'+k]={se:se,x:o.x,d:k}; }); } }); });
   var ch=false, have={};
   g.steps=g.steps.filter(function(st){ if(st.kind!=='pub') return true; var w=want[st.sid+'|'+st.d]; if(!w){ch=true; return false;} have[st.sid+'|'+st.d]=1;
-    var t0=(w.se.name||'نشر')+((w.x.title||'').trim()?' · '+w.x.title.trim():''); if(st.t!==t0){st.t=t0; ch=true;} if(!!st.done!==!!w.x.done){st.done=!!w.x.done; ch=true;} if(st.emo!==(w.se.emo||'📺')){st.emo=w.se.emo||'📺'; ch=true;} st.nt=!w.x.done&&!((w.x.title||'').trim()); return true; });
-  Object.keys(want).forEach(function(k){ if(have[k]) return; var w=want[k]; g.steps.push({id:uid(),kind:'pub',sid:w.se.id,d:w.d,t:(w.se.name||'نشر')+((w.x.title||'').trim()?' · '+w.x.title.trim():''),done:!!w.x.done,ink:'',tm:'',pk:w.se.pk||'dhuhr',sub:'',emo:w.se.emo||'📺',nt:!w.x.done&&!((w.x.title||'').trim())}); ch=true; });
+    var t0=(w.se.name||'نشر')+((w.x.title||'').trim()?' · '+w.x.title.trim():''); if(st.t!==t0){st.t=t0; ch=true;} if(!!st.done!==!!w.x.done){st.done=!!w.x.done; ch=true;} if(st.emo!==(w.se.emo||'📺')){st.emo=w.se.emo||'📺'; ch=true;} st.nt=!w.x.done&&!((w.x.title||'').trim()); if((st.sub||'')!==(w.se.goalSub||'')){st.sub=w.se.goalSub||''; ch=true;} return true; });
+  Object.keys(want).forEach(function(k){ if(have[k]) return; var w=want[k]; g.steps.push({id:uid(),kind:'pub',sid:w.se.id,d:w.d,t:(w.se.name||'نشر')+((w.x.title||'').trim()?' · '+w.x.title.trim():''),done:!!w.x.done,ink:'',tm:'',pk:w.se.pk||'dhuhr',sub:w.se.goalSub||'',emo:w.se.emo||'📺',nt:!w.x.done&&!((w.x.title||'').trim())}); ch=true; });
   if(ch) touch('goals');
 }
 function dayPubs(day,pk){ var P=S.pubcal; if(!P||!P.months||!P.months[day.slice(0,7)]||!Array.isArray(P.series)) return [];
@@ -3843,7 +3847,7 @@ VIEWS.learn=function(root,meta){
     function clrDue(){st.d=''; st.tm=''; dIn.value=''; tIn.value=''; open=false; touch('learn'); stChip();}
     panel=h('div',{class:'stime',role:'group','aria-label':'موعد التعلّم'},dIn,tIn);
     var gchip=h('div',{class:'lgoal'}), gpanel=h('div',{class:'lgpanel',hidden:true});
-    function paintG(){var gl=goalById(st.goal); gchip.replaceChildren(gl?h('button',{type:'button',class:'chip t-'+gl.hue,title:'فتح خطة الهدف',onclick:function(){ui.goal=gl.id; go('plan')}},'🎯 '+gl.title):''); gchip.hidden=!gl;}
+    function paintG(){var gl=goalById(st.goal); gchip.replaceChildren(gl?h('button',{type:'button',class:'chip t-'+gl.hue,title:'فتح خطة الهدف',onclick:function(){ui.goal=gl.id; go('plan')}},'🎯 '+goalLabel(st,'goal')):''); gchip.hidden=!gl;}
     function openG(){var sel=goalSelect(st,'goal','learn'); sel.addEventListener('change',function(){paintG(); gpanel.hidden=true; toast(st.goal?'رُبط بالهدف':'أُزيل الربط');});
       gpanel.replaceChildren(h('label',{class:'lbl'},'الهدف المرتبط'),sel,btn('إغلاق',{cls:'ghost small',on:function(){gpanel.hidden=true}})); gpanel.hidden=false; try{sel.focus()}catch(e){}}
     paintG();
@@ -4863,7 +4867,7 @@ VIEWS.todo=function(root,meta){
         function openLink(){
           lpanel.replaceChildren();
           var sel=h('select',{class:'txt','aria-label':'ربط المهمة'},h('option',{value:''},'بدون ربط')), og=h('optgroup',{label:'الأهداف (تصبح خطوة في الهدف)'}), oh=h('optgroup',{label:'العادات (إنجازها يضع علامة العادة)'});
-          S.goals.forEach(function(g){og.append(h('option',{value:'goal:'+g.id},g.title))}); HABITS.forEach(function(hb){oh.append(h('option',{value:'habit:'+hb.id},hb.name))});
+          S.goals.forEach(function(g){og.append(h('option',{value:'goal:'+g.id},g.title)); (g.subs||[]).forEach(function(sb){og.append(h('option',{value:'goal:'+g.id+'|'+sb.id},'　　↳ '+(sb.t||'هدف فرعي')))});}); HABITS.forEach(function(hb){oh.append(h('option',{value:'habit:'+hb.id},hb.name))});
           sel.append(og,oh); sel.value=(t.link&&t.link.t==='habit')?'habit:'+t.link.id:'';
           lpanel.append(h('div',{class:'field'},h('label',{class:'lbl'},'ربط هذه المهمة بـ'),sel),
             h('div',{class:'row'},btn('حفظ الربط',{icon:'check',cls:'primary',on:function(){
@@ -4876,8 +4880,8 @@ VIEWS.todo=function(root,meta){
                 if(t.done&&!isDone(id,dq.getFullYear(),dq.getMonth(),dq.getDate())) toggleHabit(id,dq.getFullYear(),dq.getMonth(),dq.getDate());
                 touch('todo'); lpanel.hidden=true; paintLink(); draw(); upC(); prog(); toast('رُبطت المهمة بعادة: '+habitShort(id));
               } else {
-                var g=S.goals.filter(function(x){return x.id===id})[0]; if(!g) return;
-                g.steps.push({id:uid(),t:t.text||'',done:!!t.done,ink:cloneInk(t.ink),d:day,tm:'',pk:pk}); dropBlobs(t);
+                var gp=id.split('|'), g=S.goals.filter(function(x){return x.id===gp[0]})[0]; if(!g) return;
+                g.steps.push({id:uid(),t:t.text||'',done:!!t.done,ink:cloneInk(t.ink),d:day,tm:'',pk:pk,sub:gp[1]||'',emo:t.emo||undefined}); dropBlobs(t);
                 S.todo[day][pk]=todoList(day,pk,true).filter(function(x){return x!==t}); touch('todo'); touch('goals'); draw(); upC(); prog(); toast('أصبحت خطوة في هدف «'+g.title+'»');
               }
             }}),t.link?btn('فك الربط',{cls:'ghost',on:function(){t.link=null; touch('todo'); lpanel.hidden=true; paintLink(); draw(); upC(); prog();}}):null,
@@ -5223,7 +5227,7 @@ function learnDropSteps(id){var ch=false; S.goals.forEach(function(g){var b=g.st
 function learnToMap(g){
   var ch=false, mine=S.learn.filter(function(x){return x.goal===g.id&&((x.text||'').trim()||x.ink)});
   var b=g.steps.length; g.steps=g.steps.filter(function(st){ if(!st.lid) return true; var it=learnById(st.lid); return it&&it.goal===g.id; }); if(g.steps.length!==b) ch=true;
-  mine.forEach(function(it){ if(!g.steps.some(function(st){return st.lid===it.id})){ g.steps.push({id:uid(),t:(it.text||'').trim(),ink:'',done:!!it.done,d:it.d||'',tm:it.tm||'',sub:'',lid:it.id}); ch=true; } });
+  mine.forEach(function(it){ g.steps.forEach(function(st){ if(st.lid===it.id&&(st.sub||'')!==(it.goalSub||'')){st.sub=it.goalSub||''; ch=true;} }); if(!g.steps.some(function(st){return st.lid===it.id})){ g.steps.push({id:uid(),t:(it.text||'').trim(),ink:'',done:!!it.done,d:it.d||'',tm:it.tm||'',sub:it.goalSub||'',lid:it.id}); ch=true; } });
   if(ch) touch('goals');
 }
 function wrap4(t){var w=String(t||'').trim().split(/\s+/), out=[]; for(var i=0;i<w.length;i+=4) out.push(w.slice(i,i+4).join(' ')); return out.join('\n')}
