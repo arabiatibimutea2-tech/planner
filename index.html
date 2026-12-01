@@ -1675,6 +1675,9 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 .pcleg2 i{width:14px!important; height:14px!important; display:inline-grid!important; place-items:center; font-style:normal; font-size:9px; background:#8a8a8a!important; color:#fff; border-radius:50%}
 .pcleg2 i.notitle{background:transparent!important; border:2px dashed #8a8a8a; color:#8a8a8a; box-sizing:border-box; font-weight:800}
 .pcleg2 i.done{opacity:.55}
+
+.pcgrow{display:flex; align-items:center; gap:6px; font-size:12.5px}
+.pcgrow .pcgoal{flex:1; min-width:0; font-size:13px; padding:4px 8px; min-height:32px}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -3029,6 +3032,7 @@ VIEWS.plan=function(root,meta){
     {label:'ربط بهدف آخر',icon:'link',on:openLinks},
     {label:'ربط بمكافأة أو عقاب',icon:'link',on:function(){ if(lpanel){lpanel.remove(); lpanel=null;} lpanel=h('section',{class:'card lpanel'},h('h3',{class:'block-t'},'مكافأة وعقاب «'+(g.title||'الهدف')+'»'),rpPicker(g,'goals',null,function(){lpanel.remove(); lpanel=null; render();})); gcard.after(lpanel); }},
     {label:g.done?'لم يتحقق بعد':'تحقق الهدف',icon:'flag',on:function(){setGoalDone(g,!g.done); render();}}].concat(
+    (S.pubcal&&S.pubcal.series||[]).length?[{head:'سلاسل النشر في هذه الخريطة'}].concat(S.pubcal.series.map(function(se){return {label:(se.goal===g.id?'✓ ':'')+'📢 '+(se.name||'سلسلة'),icon:'link',on:function(){se.goal=se.goal===g.id?'':g.id; touch('pubcal'); render(); toast(se.goal?'صارت فيديوهات «'+(se.name||'')+'» على الخريطة':'شُيلت من الخريطة');}}})):[],
     S.wins.some(function(w){return w.goal===g.id})?[{label:'فتح في الإنجازات',icon:'trophy',on:function(){go('wins')}}]:[{label:'أضيفيه إلى الإنجازات',icon:'trophy',on:function(){S.wins.unshift({id:uid(),text:g.title,ink:'',at:dkey(today()),goal:g.id,pic:''}); touch('wins'); toast('أُضيف إلى الإنجازات');}}],[
     {label:'حذف الهدف',icon:'trash',danger:true,on:function(){paperConfirm(gcard,'حذف الهدف وكل خطواته نهائيًا؟',function(){dropBlobs(g); g.steps.forEach(dropBlobs); S.goals=S.goals.filter(function(x){return x!==g}); S.goals.forEach(function(o){if(o.links) o.links=o.links.filter(function(i){return i!==g.id})}); touch('goals'); ui.goal=''; render(); toast('حُذف الهدف');})}}]));});
   var info;
@@ -3687,7 +3691,7 @@ VIEWS.pubcal=function(root,meta){
     }
     var wdp=h('div',{class:'wdpick'});
     ['ح','ن','ث','ر','خ','ج','س'].forEach(function(lb,k){var on=days.indexOf(k)>=0; wdp.append(h('button',{type:'button',class:'wdb','aria-pressed':on?'true':'false',title:WDAYS[k],onclick:function(){var r=M.rules[se.id]||(M.rules[se.id]=[]); var i=r.indexOf(k); if(i>=0) r.splice(i,1); else r.push(k); touch('pubcal'); rerender();}},lb));});
-    sc.append(h('div',{class:'pcrow t-'+se.hue},h('button',{type:'button',class:'pcname',onclick:function(){ui.pcSer=se.id; rerender();}},h('span',{class:'pcico'},emoNode(se.emo||'📺')),h('b',{},se.name||'بدون اسم'),h('small',{},(days.length?days.slice().sort().map(function(k){return WDAYS[k]}).join('، '):'اختاري أيامها ↓')+(goalById(se.goal)?' · 🎯 '+goalById(se.goal).title:''))),wdp));
+    sc.append(h('div',{class:'pcrow t-'+se.hue},h('button',{type:'button',class:'pcname',onclick:function(){ui.pcSer=se.id; rerender();}},h('span',{class:'pcico'},emoNode(se.emo||'📺')),h('b',{},se.name||'بدون اسم'),h('small',{},(days.length?days.slice().sort().map(function(k){return WDAYS[k]}).join('، '):'اختاري أيامها ↓')+'')),wdp,(function(){var gs=goalSelect(se,'goal','pubcal'); gs.classList.add('pcgoal'); gs.options[0].textContent='🎯 اربطيها بهدف لتظهر في خريطته'; gs.addEventListener('change',function(){toast(se.goal?'صارت فيديوهات «'+(se.name||'')+'» تظهر في خريطة الهدف':'انفك الربط');}); return h('div',{class:'pcgrow'},h('span',{},'🎯 الهدف:'),gs);})()));
   });
   if(P.series.length){
     var pm=new Date(y,m-1,1), pmk=pm.getFullYear()+'-'+pad2(pm.getMonth()+1), PM=P.months[pmk];
