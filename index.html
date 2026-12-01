@@ -1632,6 +1632,10 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .ltc.plan{background:color-mix(in srgb, var(--hs-blue,#e3eefb) 55%, var(--surface))}
 .ltc{font-size:13px; padding:8px}
 .lth{font-size:12px; padding:8px}
+
+canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; margin-top:4px}
+.ltc canvas.inkshow,.sttx canvas.inkshow{max-height:110px}
+.sttx>span+canvas{margin-top:6px}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -1925,6 +1929,7 @@ function inkCanvas(strokes){
   c.setAttribute('role','img'); c.setAttribute('aria-label','كتابة بخط اليد');
   drawStrokes(c.getContext('2d'),strokes,b.x,b.y,k); return c;
 }
+function inkView(id,cls){var b=id&&BLOBS[id]; if(!b||!b.strokes||!b.strokes.length) return null; var c=inkCanvas(b.strokes); c.classList.add('inkshow'); if(cls) c.classList.add(cls); return c}
 function r1(v){return Math.round(v*10)/10}
 function distSeg(px,py,ax,ay,bx,by){
   var dx=bx-ax, dy=by-ay, l=dx*dx+dy*dy, t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0;
@@ -2451,7 +2456,7 @@ function pickOne(obj,key,opts,sec,label){
   });
   return box;
 }
-function cellTxt(o,k){var v=((o[k]||'')+'').trim(); if(v) return h('span',{class:'sttx'},v); if(o[k+'Ink']) return h('span',{class:'sttx muted'},'✎ بخط اليد'); return h('span',{class:'sttx muted'},'—');}
+function cellTxt(o,k){var v=((o[k]||'')+'').trim(), iv=inkView(o[k+'Ink']); if(v||iv) return h('span',{class:'sttx'},v?h('span',{},v):null,iv); if(o[k+'Ink']) return h('span',{class:'sttx muted'},'✎ بخط اليد'); return h('span',{class:'sttx muted'},'—');}
 function stHas(e){return !!(((e.what||'')+(e.how||'')+(e.grace||'')+(e.topic||'')).trim()||e.whatInk||e.howInk||e.graceInk||e.wt||e.hk)}
 function stagesCard(g,sec,opt){
   sec=sec||'goals'; opt=opt||{}; var free=!!opt.free;
@@ -3002,7 +3007,7 @@ VIEWS.plan=function(root,meta){
       h('h3',{class:'gtitle'},g.title||'هدف'),g.done?h('span',{class:'chip gdone'},'تحقق ✓'):null,
       line('التكرار',g.freq),
       dd0?h('div',{class:'gline'},h('span',{},'الموعد'),h('b',{},fmtFull(dd0)),left):null,
-      whyT?h('div',{class:'gwhy'},h('span',{},'لماذا؟'),h('p',{},whyT)):(g.whyInk?h('div',{class:'gwhy'},h('span',{},'لماذا؟'),h('p',{},'✎ مكتوب بخط اليد')):null),
+      whyT?h('div',{class:'gwhy'},h('span',{},'لماذا؟'),h('p',{},whyT)):(g.whyInk?h('div',{class:'gwhy'},h('span',{},'لماذا؟'),inkView(g.whyInk)||h('p',{},'✎ مكتوب بخط اليد')):null),
       (!g.freq&&!dd0&&!whyT)?h('p',{class:'sub'},'من النقاط الثلاث اختاري «تعديل الهدف» لإضافة التفاصيل.'):null);
   }
   var lk=linksOf(g).map(function(id){return S.goals.filter(function(o){return o.id===id})[0]}).filter(Boolean);
@@ -4012,7 +4017,7 @@ function thPrompt(r,dd){
 function thSub(t){return h('span',{class:'thq'},t)}
 function thShow(r,c){
   function tags(a,cls){return (a&&a.length)?h('div',{class:'thtags2'},a.map(function(x){return h('span',{class:'ttag'+(cls?' '+cls:'')},x)})):null}
-  function txt(k){var v=((r[k]||'')+'').trim(); if(v) return h('p',{class:'thtxt'},v); if(r[k+'Ink']) return h('p',{class:'thtxt muted'},'✎ مكتوب بخط اليد'); return null}
+  function txt(k){var v=((r[k]||'')+'').trim(), iv=inkView(r[k+'Ink']); if(v||iv) return h('div',{class:'thtxt'},v?h('span',{},v):null,iv); if(r[k+'Ink']) return h('p',{class:'thtxt muted'},'✎ مكتوب بخط اليد'); return null}
   function pct(lbl,v){return v==null?null:h('div',{class:'thpct'},h('span',{},lbl),h('b',{},n(v)+'٪'),h('i',{style:'--p:'+v+'%'}))}
   switch(c){
     case 'date': return [r.tm?h('div',{class:'thtime'},fmtTime(r.tm)):null];
@@ -4113,7 +4118,7 @@ VIEWS.thoughts=function(root,meta){
   var active=null, cells={}, table=h('div',{class:'thtable',role:'table','aria-label':'سجل الأفكار'});
   function sub(t){return h('span',{class:'thq'},t)}
   function tags(a,cls){return (a&&a.length)?h('div',{class:'thtags2'},a.map(function(x){return h('span',{class:'ttag'+(cls?' '+cls:'')},x)})):null}
-  function txt(r,k){var v=((r[k]||'')+'').trim(); if(v) return h('p',{class:'thtxt'},v); if(r[k+'Ink']) return h('p',{class:'thtxt muted'},'✎ مكتوب بخط اليد'); return null}
+  function txt(r,k){var v=((r[k]||'')+'').trim(), iv=inkView(r[k+'Ink']); if(v||iv) return h('div',{class:'thtxt'},v?h('span',{},v):null,iv); if(r[k+'Ink']) return h('p',{class:'thtxt muted'},'✎ مكتوب بخط اليد'); return null}
   function pct(lbl,v){return v==null?null:h('div',{class:'thpct'},h('span',{},lbl),h('b',{},n(v)+'٪'),h('i',{style:'--p:'+v+'%'}))}
   function display(r,c){return thShow(r,c)}
   function editor(r,c){
