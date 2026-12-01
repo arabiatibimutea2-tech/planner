@@ -1622,6 +1622,9 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .ychart .ycol em{position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--p) * 1% + 2px); font-style:normal; font-size:9.5px; font-weight:700; color:var(--ink); white-space:nowrap}
 .ychart .ycol.cur i{outline:2px solid #e0a21b; outline-offset:1px}
 .ychart .ycol.fut span{opacity:.45}
+
+.srep{display:flex; flex-direction:column; gap:8px; padding:10px; border:1.5px dashed var(--line); border-radius:12px; background:var(--field); margin:4px 0}
+.tmap .tfloat .srep{border:0; padding:0; margin:0}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -3055,7 +3058,7 @@ VIEWS.plan=function(root,meta){
       if(L.pic){var ps=picOf(x); L.pic.hidden=!ps; if(ps) L.pic.src=ps;}
       L.b.textContent=wrap4(x.t||'هدف فرعي'); L.d.textContent=[whenTxt(x.d,''),m.length?n(dn)+'/'+n(m.length):''].filter(Boolean).join(' · ');
     } else {
-      L.b.textContent=wrap4(stepName(x)); L.d.textContent=x.d?(whenTxt(x.d,x.tm)+(x.tm?'':' · '+((PERIODS.filter(function(q){return q[0]===stepPeriod(x)})[0]||[])[1]||''))):''; L.d.classList.toggle('late',lateOf(x.d,x.tm,x.done));
+      L.b.textContent=wrap4(stepName(x)); if(x.rep){var rq=stepRepCount(x); L.d.textContent='🔁 '+(x.rep.type==='daily'?'يوميًا':'أيام محددة')+' · '+n(rq.d)+' من '+n(rq.t); L.d.classList.remove('late'); L.d.hidden=false; } else L.d.textContent=x.d?(whenTxt(x.d,x.tm)+(x.tm?'':' · '+((PERIODS.filter(function(q){return q[0]===stepPeriod(x)})[0]||[])[1]||''))):''; L.d.classList.toggle('late',lateOf(x.d,x.tm,x.done));
     }
     L.d.hidden=!L.d.textContent;
     L.node.setAttribute('aria-pressed',x.done?'true':'false'); L.node.classList.toggle('done',!!x.done); L.lab.classList.toggle('done',!!x.done);
@@ -3149,6 +3152,7 @@ VIEWS.plan=function(root,meta){
       its.push({label:'تأجيل أسبوعًا',icon:'right',on:function(){postpone(x,7)}});
     }
     its.push({label:kind==='sub'?'تعديل الاسم':'تعديل الخطوة',icon:'pen',on:function(){rename(x,kind)}});
+    if(kind==='step') its.push({label:x.rep?'🔁 تعديل التكرار':'🔁 تكرار الخطوة',icon:'repeat',on:function(){ floatAt(p.y+30,[stepRepPanel(x,function(){closeFloat(); drawSteps(); prog();})]); }});
     if(kind==='step') its.push({label:x.hid?('🔁 مرتبطة بعادة: '+(habitShort(x.hid)||'—')):'ربط بعادة',icon:'link',on:function(){
       var chips=HABITS.map(function(hb){return h('button',{type:'button',class:'chorechip','aria-pressed':x.hid===hb.id?'true':'false',onclick:function(){x.hid=hb.id; stepChanged(g,x); touch('goals'); closeFloat(); paintLab(x.id); toast('ارتبطت بعادة «'+(hb.short||hb.name)+'». في يومها تظهر الخطوة بدل العادة في المهام');}},h('span',{class:'mhpic tico'},habitArt(hb)),h('span',{},hb.short||hb.name))});
       floatAt(p.y+30,[h('b',{class:'tft'},'ربط الخطوة بعادة'),h('p',{class:'sub tiny'},'في يوم الخطوة تظهر الخطوة بس في المهام، ولما تنجزينها تنحسب العادة بعد.'),h('div',{class:'chorechips'},chips),
@@ -4205,7 +4209,7 @@ function capBeep(){
 }
 function capCheckTask(c){
   if(/^h:/.test(c.tid||'')){var hid=c.tid.slice(2), dq=parseKey(c.day), hb=HABITS.filter(function(x){return x.id===hid})[0]; if(!dq||!hb||isDone(hid,dq.getFullYear(),dq.getMonth(),dq.getDate())) return false; toggleHabit(hid,dq.getFullYear(),dq.getMonth(),dq.getDate()); rpEarned(hb); return true;}
-  if(/^s:/.test(c.tid||'')){var sid=c.tid.slice(2), sh=null; S.goals.forEach(function(g){(g.steps||[]).forEach(function(st){if(st.id===sid) sh={g:g,st:st};})}); if(!sh||sh.st.done) return false; sh.st.done=true; stepChanged(sh.g,sh.st); rpEarned(sh.st); return true;}
+  if(/^s:/.test(c.tid||'')){var sid=c.tid.slice(2), sh=null; S.goals.forEach(function(g){(g.steps||[]).forEach(function(st){if(st.id===sid) sh={g:g,st:st};})}); if(!sh) return false; if(sh.st.rep){ if(stepDoneOn(sh.st,c.day)) return false; toggleStepOn(sh.g,sh.st,c.day); return true;} if(sh.st.done) return false; sh.st.done=true; stepChanged(sh.g,sh.st); rpEarned(sh.st); return true;}
   var d=S.todo&&S.todo[c.day]; if(!d) return false; var hit=null;
   PERIODS.forEach(function(p){(d[p[0]]||[]).forEach(function(t){if(t.id===c.tid) hit=t;})});
   if(!hit||taskDone(hit,c.day)) return false;
@@ -4408,7 +4412,37 @@ function todoList(day,pk,create){var d=S.todo[day]; if(!d){if(!create) return []
 function hasTxt(x){return !!(((x.text!=null?x.text:x.t)||'').trim()||x.ink)}
 function periodOfTime(tm){if(!tm) return ''; var q=tm.split(':'), m=+q[0]*60+ +q[1]; return m<690?'fajr':(m<900?'dhuhr':(m<1035?'asr':(m<1110?'maghrib':'isha')))}
 function stepPeriod(st){return st.pk||periodOfTime(st.tm)||'fajr'}
-function daySteps(day,pk){var out=[]; S.goals.forEach(function(g){g.steps.forEach(function(st){ if(st.d===day&&stepPeriod(st)===pk&&hasTxt(st)) out.push({g:g,st:st}); })}); return out}
+function stepOnDay(st,day){ if(!st.rep) return st.d===day; if(!st.d||day<st.d) return false; if(st.rep.until&&day>st.rep.until) return false;
+  if(st.rep.type==='daily') return true; var d=parseKey(day); return !!d&&(st.rep.days||[]).indexOf(d.getDay())>=0; }
+function stepOccs(st){ if(!st.rep||!st.d) return st.d?[st.d]:[]; var out=[], d=parseKey(st.d), end=st.rep.until?parseKey(st.rep.until):null, lim=0;
+  if(!end) return null; while(d&&d<=end&&lim<400){ var k=dkey(d); if(stepOnDay(st,k)) out.push(k); d=addDays(d,1); lim++; } return out; }
+function stepDoneOn(st,day){ return st.rep?!!(st.dn&&st.dn[day]):!!st.done }
+function stepRepCount(st){ var dn=Object.keys(st.dn||{}).filter(function(k){return st.dn[k]&&stepOnDay(st,k)}).length, oc=stepOccs(st); return {d:dn,t:oc?oc.length:0}; }
+function toggleStepOn(g,st,day){
+  if(!st.rep){ st.done=!st.done; stepChanged(g,st); return !!st.done; }
+  if(!st.dn) st.dn={}; if(st.dn[day]) delete st.dn[day]; else st.dn[day]=1; var v=!!st.dn[day];
+  if(st.hid){var dq=parseKey(day); if(dq&&HABITS.some(function(x){return x.id===st.hid})&&isDone(st.hid,dq.getFullYear(),dq.getMonth(),dq.getDate())!==v) toggleHabit(st.hid,dq.getFullYear(),dq.getMonth(),dq.getDate());}
+  var q=stepRepCount(st), was=!!st.done; st.done=!!(q.t&&q.d>=q.t);
+  if(st.done!==was) stepChanged(g,st); else { touch('goals'); if(v) toast('أحسنتِ! '+(q.t?n(q.d)+' من '+n(q.t)+' أيام':'سُجّل اليوم')+' في «'+(st.t||'الخطوة')+'»'); }
+  return v;
+}
+function stepRepPanel(st,onDone){
+  var r=st.rep?JSON.parse(JSON.stringify(st.rep)):{type:'daily',days:[],until:''};
+  var typ=h('select',{class:'txt','aria-label':'نوع التكرار'},h('option',{value:'daily'},'كل يوم'),h('option',{value:'days'},'أيام محددة')); typ.value=r.type==='days'?'days':'daily';
+  var wd=h('div',{class:'wdpick',role:'group','aria-label':'الأيام'});
+  ['ح','ن','ث','ر','خ','ج','س'].forEach(function(lb,k){var b=h('button',{type:'button',class:'wdb','aria-pressed':(r.days||[]).indexOf(k)>=0?'true':'false',title:WD_SHORT[k],onclick:function(){var i=r.days.indexOf(k); if(i>=0) r.days.splice(i,1); else r.days.push(k); b.setAttribute('aria-pressed',i>=0?'false':'true');}},lb); wd.append(b);});
+  var st0=h('input',{class:'txt',type:'date',value:st.d||dkey(today()),'aria-label':'يبدأ من'}), un=h('input',{class:'txt',type:'date',value:r.until||'','aria-label':'حتى'});
+  function sync(){wd.hidden=typ.value!=='days'} typ.addEventListener('change',sync); sync();
+  return h('div',{class:'srep'},h('b',{class:'tft'},'🔁 تكرار الخطوة'),h('p',{class:'sub tiny'},'تظهر الخطوة في المهام كل يوم تتكرر فيه، وتنحسب منجزة لما تخلص كل أيامها.'),
+    h('div',{class:'tfrow'},h('label',{class:'lbl'},'التكرار'),typ),wd,h('div',{class:'tfrow'},h('label',{class:'lbl'},'يبدأ من'),st0),h('div',{class:'tfrow'},h('label',{class:'lbl'},'حتى'),un),
+    h('div',{class:'row'},btn('حفظ التكرار',{icon:'check',cls:'primary small',on:function(){
+        if(!un.value){toast('اختاري تاريخ النهاية'); return;} if(typ.value==='days'&&!r.days.length){toast('اختاري الأيام'); return;}
+        st.d=st0.value||dkey(today()); st.rep={type:typ.value,days:typ.value==='days'?r.days.slice():[],until:un.value};
+        var q=stepRepCount(st); st.done=!!(q.t&&q.d>=q.t); touch('goals'); toast('تتكرر الخطوة '+n(q.t)+' أيام'); onDone&&onDone(); }}),
+      st.rep?btn('إلغاء التكرار',{cls:'small ghost',on:function(){delete st.rep; delete st.dn; touch('goals'); toast('أُلغي التكرار'); onDone&&onDone();}}):null,
+      btn('إغلاق',{cls:'small ghost',on:function(){onDone&&onDone(true)}})));
+}
+function daySteps(day,pk){var out=[]; S.goals.forEach(function(g){g.steps.forEach(function(st){ if(st.kind!=='rew'&&stepOnDay(st,day)&&stepPeriod(st)===pk&&hasTxt(st)) out.push({g:g,st:st}); })}); return out}
 function taskDone(t,day){ if(t.link&&t.link.t==='habit'){var d=parseKey(day); return d?isDone(t.link.id,d.getFullYear(),d.getMonth(),d.getDate()):false} return !!t.done}
 function habitPkOn(hb,day){var mv=S.habits&&S.habits.moves&&S.habits.moves[day]; if(mv&&validPk(mv[hb.id])) return mv[hb.id]; return validPk(hb.pk)?hb.pk:'fajr'}
 function habitMove(hb,day,pk){var H=S.habits; if(!H.moves||typeof H.moves!=='object') H.moves={}; var m=H.moves[day]||(H.moves[day]={});
@@ -4474,7 +4508,7 @@ function choresAuto(day){
 function todoCount(day){var t=0,dn=0; PERIODS.forEach(function(p){
   dayHabits(day,p[0]).forEach(function(hb){t++; if(habitDoneOn(hb,day)) dn++;});
   todoList(day,p[0]).forEach(function(x){if(hasTxt(x)){t++; if(taskDone(x,day)) dn++;}});
-  daySteps(day,p[0]).forEach(function(it){t++; if(it.st.done) dn++;});
+  daySteps(day,p[0]).forEach(function(it){t++; if(stepDoneOn(it.st,day)) dn++;});
 }); return {t:t,d:dn}}
 function habitShort(id){var hb=HABITS.filter(function(x){return x.id===id})[0]; return hb?hb.short:''}
 var WD_SHORT=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -4578,10 +4612,10 @@ VIEWS.todo=function(root,meta){
 
   PERIODS.forEach(function(p){
     var pk=p[0], box=h('div',{class:'list'}), cnt=h('span',{class:'chip'},'');
-    function upC(){var l=todoList(day,pk).filter(hasTxt), sl=daySteps(day,pk), hl=dayHabits(day,pk), tot=l.length+sl.length+hl.length, dn=l.filter(function(x){return taskDone(x,day)}).length+sl.filter(function(x){return x.st.done}).length+hl.filter(function(hb){return habitDoneOn(hb,day)}).length; cnt.textContent=tot?n(dn)+'/'+n(tot):'—';}
+    function upC(){var l=todoList(day,pk).filter(hasTxt), sl=daySteps(day,pk), hl=dayHabits(day,pk), tot=l.length+sl.length+hl.length, dn=l.filter(function(x){return taskDone(x,day)}).length+sl.filter(function(x){return stepDoneOn(x.st,day)}).length+hl.filter(function(hb){return habitDoneOn(hb,day)}).length; cnt.textContent=tot?n(dn)+'/'+n(tot):'—';}
     function stepRow(it){
       var g=it.g, st=it.st, row, panel=h('div',{class:'reppanel',hidden:true});
-      var chk=h('button',{type:'button',class:'chk','aria-pressed':st.done?'true':'false','aria-label':'تمت الخطوة',onclick:function(){st.done=!st.done; stepChanged(g,st); chk.setAttribute('aria-pressed',st.done?'true':'false'); row.classList.toggle('done',!!st.done); upC(); prog();}},h('b',{},ic('check')));
+      var sdo=stepDoneOn(st,day); var chk=h('button',{type:'button',class:'chk','aria-pressed':sdo?'true':'false','aria-label':'تمت الخطوة',onclick:function(){var v=toggleStepOn(g,st,day); chk.setAttribute('aria-pressed',v?'true':'false'); row.classList.toggle('done',v); upC(); prog();}},h('b',{},ic('check')));
       function openPanel(){
         panel.replaceChildren();
         var sel=h('select',{class:'txt','aria-label':'الفترة'}); PERIODS.forEach(function(q){sel.append(h('option',{value:q[0]},q[1]))}); sel.value=stepPeriod(st);
@@ -4600,6 +4634,7 @@ VIEWS.todo=function(root,meta){
       var sIco=pickImage(function(src){clearPic(st); delete st.emo; st.pic='p'+uid(); putBlob(st.pic,{t:'pic',src:src}); touch('goals'); rerender();});
       var menuB=menuButton('خيارات الخطوة',function(){
         var its=[{label:'كبسولة تركيز (مؤقت)',icon:'bell',on:function(){scp.replaceChildren(capPanel(day,{id:'s:'+st.id,text:st.t||'خطوة'},function(){scp.replaceChildren()}));}},
+          {label:st.rep?'🔁 تعديل التكرار':'🔁 تكرار الخطوة',icon:'repeat',on:function(){scp.replaceChildren(stepRepPanel(st,function(){scp.replaceChildren(); rerender();}));}},
           {label:'🧺 اختيار أيقونة جاهزة',icon:'star',on:function(){iconPicker(function(e){clearPic(st); st.emo=e; touch('goals'); rerender();},st.emo)}},
           {label:picOf(st)?'تغيير الصورة':'صورة من الجهاز',icon:'image',on:function(){try{sIco.click()}catch(e){}}},
           (picOf(st)||st.emo)?{label:'إزالة الأيقونة',icon:'x',on:function(){clearPic(st); delete st.emo; touch('goals'); rerender();}}:null,
@@ -4613,8 +4648,8 @@ VIEWS.todo=function(root,meta){
         PERIODS.forEach(function(q){ if(q[0]!==stepPeriod(st)) its.push({label:q[1],icon:'right',on:function(){st.pk=q[0]; touch('goals'); rerender(); toast('نُقلت إلى '+q[1]);}}); });
         return its;
       });
-      row=h('div',{class:'stepr mrow'+(st.done?' done':'')},chk,picOf(st)?h('span',{class:'mhpic tico'},h('img',{src:picOf(st),alt:''})):(st.emo?h('span',{class:'mhpic tico emo'},emoNode(st.emo)):(goalSrc(g)?h('span',{class:'mhpic tico'},h('img',{src:goalSrc(g),alt:''})):null)),
-        h('div',{class:'stbody'},h('div',{class:'tnamerow'},st.hid?h('span',{class:'rpi','aria-label':'مرتبطة بعادة'},ic('repeat')):null,nfield),
+      row=h('div',{class:'stepr mrow'+(sdo?' done':'')},chk,picOf(st)?h('span',{class:'mhpic tico'},h('img',{src:picOf(st),alt:''})):(st.emo?h('span',{class:'mhpic tico emo'},emoNode(st.emo)):(goalSrc(g)?h('span',{class:'mhpic tico'},h('img',{src:goalSrc(g),alt:''})):null)),
+        h('div',{class:'stbody'},h('div',{class:'tnamerow'},(st.hid||st.rep)?h('span',{class:'rpi','aria-label':'تتكرر'},ic('repeat')):null,nfield),
           h('div',{class:'chips'},st.hid&&habitShort(st.hid)?h('span',{class:'chip'},habitShort(st.hid)):null,h('span',{class:'chip t-'+g.hue},'🎯 '+g.title),st.tm?h('span',{class:'chip'},'الساعة '+fmtTime(st.tm)):null,stc.length?h('span',{class:'chip capchip'},h('span',{class:'capico sm','aria-hidden':'true'}),'×'+n(stc.length)):null)),menuB);
       box.append(h('div',{class:'trw','data-k':'s:'+st.id},row,scp,panel,sIco));
     }
