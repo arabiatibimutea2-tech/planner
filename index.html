@@ -1591,6 +1591,10 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .npic.npemo .svgico{width:56px; height:56px}
 
 /* v101: clearer evaluation */
+.lwc{fill:var(--cell); stroke:var(--surface); stroke-width:1.2}
+.lwsep{stroke:var(--surface); stroke-width:3}
+.lwout{fill:none; stroke:var(--line); stroke-width:1.5} .lwin{fill:var(--surface); stroke:var(--line)}
+.lwmark{fill:none; stroke-width:2.5; stroke-linecap:round} .lwmark.prev{stroke:var(--ink); stroke-dasharray:4 3; opacity:.55} .lwmark.end{stroke:#c9a24a}
 .rkite{opacity:.38}
 .rpoly.cur{fill:none}
 .whlist{display:flex; flex-direction:column; gap:6px; margin-top:8px}
@@ -1611,6 +1615,8 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .whmini{height:6px}
 .whx{border:0; background:none; color:var(--muted); font-size:16px; cursor:pointer; padding:0}
 .whaddrow{position:relative}
+.whnew{display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:10px; background:var(--surface); border:1px dashed var(--c)}
+.whnewf{display:flex; align-items:center; gap:6px} .whnewf .txt{flex:1; min-width:0}
 .whadd{width:auto!important; height:auto!important; display:inline-flex!important; gap:6px; padding:5px 12px!important; border-radius:99px!important; font-size:12.5px; border:1px dashed var(--c)!important; color:var(--c)!important; background:transparent!important}
 .whadd .ic{width:14px; height:14px}
 .evwins .pinboard{margin-top:6px}
@@ -3456,23 +3462,26 @@ function radarSvg(series,label){
   return o+'</svg>';
 }
 function areaRadarSvg(A,series,label){
-  var C=165,R=100,N=Math.max(3,A.length);
-  function pt(r,i){var a=(-90+i*360/N)*Math.PI/180; return [Math.round((C+r*Math.cos(a))*10)/10,Math.round((C+r*Math.sin(a))*10)/10]}
-  function mid(p,q){return [Math.round((p[0]+q[0])*5)/10,Math.round((p[1]+q[1])*5)/10]}
-  var o='<svg viewBox="0 0 330 330" class="radar" role="img" aria-label="'+label+'">';
-  [20,40,60,80,100].forEach(function(k){o+='<polygon class="rgrid'+(k===100?' out':'')+'" points="'+A.map(function(a,i){return pt(R*k/100,i).join(',')}).join(' ')+'"/>';});
-  A.forEach(function(a,i){var q=pt(R,i); o+='<line class="raxis" x1="'+C+'" y1="'+C+'" x2="'+q[0]+'" y2="'+q[1]+'"/>';});
-  series.forEach(function(se){
-    if(!se.v||!A.some(function(a){return se.v[a.id]})) return;
-    var pts=A.map(function(a,i){return pt(R*Math.min(100,+se.v[a.id]||0)/100,i)});
-    if(se.fill) A.forEach(function(a,i){var p=pts[i], pp=pts[(i-1+A.length)%A.length], pn=pts[(i+1)%A.length];
-      o+='<polygon class="rkite" fill="'+(HUE_FG[a.hue]||'#2f6b4f')+'" points="'+[[C,C],mid(pp,p),p,mid(p,pn)].map(function(q){return q.join(',')}).join(' ')+'"/>';});
-    o+='<polygon class="rpoly '+se.cls+'" points="'+pts.map(function(p){return p.join(',')}).join(' ')+'"/>';
-    if(se.fill) pts.forEach(function(p,i){if(+se.v[A[i].id]) o+='<circle class="rdot" fill="'+(HUE_FG[A[i].hue]||'#2f6b4f')+'" cx="'+p[0]+'" cy="'+p[1]+'" r="4.5"/>';});
+  // classic wheel of life: one slice per area, 10 rings; rings fill with the area colour up to its score
+  var C=165,R=112,R0=14,N=Math.max(1,A.length),sw=360/N,RINGS=10;
+  function f(v){return Math.round(v*10)/10}
+  function pt(r,deg){var a=(deg-90)*Math.PI/180; return [C+r*Math.cos(a),C+r*Math.sin(a)]}
+  function cell(r0,r1,d0,d1){var p0=pt(r1,d0),p1=pt(r1,d1),q1=pt(r0,d1),q0=pt(r0,d0);
+    return 'M'+f(q0[0])+' '+f(q0[1])+'L'+f(p0[0])+' '+f(p0[1])+'A'+r1+' '+r1+' 0 0 1 '+f(p1[0])+' '+f(p1[1])+'L'+f(q1[0])+' '+f(q1[1])+'A'+r0+' '+r0+' 0 0 0 '+f(q0[0])+' '+f(q0[1])+'Z';}
+  function arc(r,d0,d1){var p0=pt(r,d0),p1=pt(r,d1); return 'M'+f(p0[0])+' '+f(p0[1])+'A'+r+' '+r+' 0 0 1 '+f(p1[0])+' '+f(p1[1]);}
+  var main=series[0]&&series[0].v||{}, rw=(R-R0)/RINGS;
+  var o='<svg viewBox="0 0 330 330" class="radar lwheel" role="img" aria-label="'+label+'">';
+  A.forEach(function(a,i){
+    var d0=i*sw-sw/2, d1=d0+sw, v=main[a.id], k=v==null?0:Math.round(Math.min(100,+v)/10), col=HUE_FG[a.hue]||'#2f6b4f';
+    for(var r=0;r<RINGS;r++){var on=r<k;
+      o+='<path class="lwc'+(on?' on':'')+'" d="'+cell(R0+r*rw,R0+(r+1)*rw,d0,d1)+'"'+(on?' style="fill:'+col+';opacity:'+(0.7+0.3*(r+1)/RINGS).toFixed(2)+'"':'')+'/>';}
+    series.slice(1).forEach(function(se){var pv=se.v&&se.v[a.id]; if(pv) o+='<path class="lwmark '+se.cls+'" d="'+arc(R0+rw*Math.round(Math.min(100,pv)/10),d0+3,d1-3)+'"/>';});
   });
-  A.forEach(function(a,i){var q=pt(R+30,i), anc=Math.abs(q[0]-C)<8?'middle':(q[0]>C?'start':'end'), v=series[0]&&series[0].v?series[0].v[a.id]:null;
-    o+='<text class="rlab" x="'+q[0]+'" y="'+(q[1]-2)+'" text-anchor="'+anc+'">'+(a.emo||'⭐')+' '+a.name.replace(/[<&>]/g,'')+'</text>';
-    o+='<text class="rval" style="fill:'+(HUE_FG[a.hue]||'#2f6b4f')+'" x="'+q[0]+'" y="'+(q[1]+15)+'" text-anchor="'+anc+'">'+(v==null?'—':n(v)+'٪')+'</text>';});
+  A.forEach(function(a,i){var q=pt(R,i*sw-sw/2); o+='<line class="lwsep" x1="'+C+'" y1="'+C+'" x2="'+f(q[0])+'" y2="'+f(q[1])+'"/>';});
+  o+='<circle class="lwout" cx="'+C+'" cy="'+C+'" r="'+R+'"/><circle class="lwin" cx="'+C+'" cy="'+C+'" r="'+R0+'"/>';
+  A.forEach(function(a,i){var q=pt(R+26,i*sw), anc=Math.abs(q[0]-C)<10?'middle':(q[0]>C?'start':'end'), v=main[a.id];
+    o+='<text class="rlab" x="'+f(q[0])+'" y="'+f(q[1]-2)+'" text-anchor="'+anc+'">'+(a.emo||'⭐')+' '+a.name.replace(/[<&>]/g,'')+'</text>';
+    o+='<text class="rval" style="fill:'+(HUE_FG[a.hue]||'#2f6b4f')+'" x="'+f(q[0])+'" y="'+f(q[1]+15)+'" text-anchor="'+anc+'">'+(v==null?'—':n(v)+'٪')+'</text>';});
   return o+'</svg>';
 }
 function weekBarsSvg(days){
@@ -3602,7 +3611,7 @@ VIEWS.monthly=function(root,meta){
   else if(isPast&&Object.keys(R.wheelA).length) vals=R.wheelA;
   var pd=new Date(y,m-1,1), PR=S.monthly[pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0')], pw=PR&&PR.wheelA;
   var wcard=card('🧭 عجلة الحياة',null);
-  wcard.append(h('p',{class:'sub tiny'},'كل مجال يتعبّى لحاله من تقدّم الأهداف والأهداف الفرعية والعادات المربوطة به.'+(pw&&Object.keys(pw).length?' الخط المتقطع هو الشهر الماضي.':'')),
+  wcard.append(h('p',{class:'sub tiny'},'كل مجال يتعبّى لحاله من تقدّم الأهداف والأهداف الفرعية والعادات المربوطة به.'+(pw&&Object.keys(pw).length?' الخط المتقطع في كل جزء هو مكانه الشهر الماضي.':'')),
     svgBox(areaRadarSvg(LA,[{v:vals,cls:'cur',fill:true},{v:pw,cls:'prev'}],'عجلة الحياة لشهر '+MONTHS[m]),'radarbox'));
   if(!ui.whOpen) ui.whOpen='';
   var wl=h('div',{class:'whlist'});
@@ -3620,14 +3629,27 @@ VIEWS.monthly=function(root,meta){
       ss.forEach(function(x){item('↳',(x.sb.t||'هدف فرعي')+' · '+x.g.title,subPct(x.g,x.sb),function(){a.subs=a.subs.filter(function(k){return k!==x.key})});});
       hs.forEach(function(hb){item('🔁',hb.short||hb.name,monthRate(hb.id,y,m),function(){a.habits=a.habits.filter(function(x){return x!==hb.id})});});
       if(!cnt) bx.append(h('p',{class:'sub tiny'},'اربطي بهذا المجال هدفًا أو هدفًا فرعيًا أو عادة، ويتعبّى لحاله.'));
+      if(ui.whNewSub===a.id){
+        if(!S.goals.length) bx.append(h('p',{class:'sub tiny'},'أضيفي هدفًا في لوحة الأهداف أولًا.'));
+        else {
+          var gsel=h('select',{class:'txt','aria-label':'الهدف الرئيسي'},S.goals.map(function(g){return h('option',{value:g.id},'🎯 '+g.title)}));
+          var tin=h('input',{type:'text',class:'txt',placeholder:'اسم الهدف الفرعي','aria-label':'اسم الهدف الفرعي'}), din=h('input',{type:'date',class:'txt','aria-label':'موعده (اختياري)'});
+          var fm=h('form',{class:'whnew',onsubmit:function(e){e.preventDefault(); var v=tin.value.trim(); if(!v){toast('اكتبي اسم الهدف الفرعي'); return;}
+              var g=goalById(gsel.value); if(!g) return; if(!g.subs) g.subs=[]; var sb={id:uid(),t:v,d:din.value||'',done:false}; g.subs.push(sb);
+              (a.subs=a.subs||[]).push(g.id+'|'+sb.id); touch('goals'); touch('life'); ui.whNewSub=''; rerender(); toast('أُضيف الهدف الفرعي وربطته بالمجال');}},
+            h('label',{class:'lbl'},'هدف فرعي جديد في «'+a.name+'»'),
+            h('div',{class:'whnewf'},h('span',{class:'sub tiny'},'تحت الهدف:'),gsel),tin,h('div',{class:'whnewf'},h('span',{class:'sub tiny'},'موعده (اختياري):'),din),
+            h('div',{class:'row'},btn('إضافة',{icon:'check',cls:'primary small',type:'submit'}),btn('إلغاء',{cls:'ghost small',on:function(){ui.whNewSub=''; rerender();}})));
+          bx.append(fm); setTimeout(function(){try{tin.focus()}catch(_){}},30);
+        }
+      }
       var add=menuButton('ربط بالمجال',function(){
-        var it=[], og=S.goals.filter(function(g){return (a.goals||[]).indexOf(g.id)<0});
+        var it=[{label:'＋ هدف فرعي جديد',on:function(){ui.whNewSub=a.id; rerender();}}], og=S.goals.filter(function(g){return (a.goals||[]).indexOf(g.id)<0});
         if(og.length){it.push({head:'الأهداف'}); og.forEach(function(g){it.push({label:'🎯 '+g.title,on:function(){(a.goals=a.goals||[]).push(g.id); touch('life'); rerender();}})});}
         var osb=[]; S.goals.forEach(function(g){(g.subs||[]).forEach(function(sb){var k=g.id+'|'+sb.id; if((a.subs||[]).indexOf(k)<0) osb.push({k:k,g:g,sb:sb});});});
         if(osb.length){it.push({head:'الأهداف الفرعية'}); osb.forEach(function(x){it.push({label:'↳ '+(x.sb.t||'هدف فرعي')+' · '+x.g.title,on:function(){(a.subs=a.subs||[]).push(x.k); touch('life'); rerender();}})});}
         var oh=HABITS.filter(function(hb){return (a.habits||[]).indexOf(hb.id)<0});
         if(oh.length){it.push({head:'العادات'}); oh.forEach(function(hb){it.push({label:'🔁 '+(hb.short||hb.name),on:function(){(a.habits=a.habits||[]).push(hb.id); touch('life'); rerender();}})});}
-        if(!it.length) it.push({label:'كل شيء مربوط',on:function(){}});
         return it;});
       add.classList.add('whadd'); add.replaceChildren(ic('plus'),h('span',{},'ربط هدف أو عادة'));
       bx.append(h('div',{class:'whaddrow'},add));
