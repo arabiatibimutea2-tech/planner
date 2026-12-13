@@ -1678,6 +1678,16 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 
 .pcgrow{display:flex; align-items:center; gap:6px; font-size:12.5px}
 .pcgrow .pcgoal{flex:1; min-width:0; font-size:13px; padding:4px 8px; min-height:32px}
+
+/* v112 */
+.todobar .mtitle{font-size:15px}
+.todobar .mtitle small{font-size:11px}
+.todobar .mnav{width:32px; height:32px; font-size:16px}
+.todobar{margin-bottom:6px}
+.hero.mini .motpen{border:0; background:none; color:var(--muted); padding:4px; cursor:pointer; flex:none; opacity:.7}
+.hero.mini .motpen .ic{width:15px; height:15px}
+.motedit{display:flex; flex-direction:column; gap:8px; width:100%}
+.motedit .motin{font-size:16px}
 </style>
 
 <div class="app" dir="rtl" lang="ar">
@@ -4714,14 +4724,22 @@ function applySeries(task,pk,day,r){
   touch('todo'); return made;
 }
 VIEWS.todo=function(root,meta){
-  root.append(secHead(meta));
   var tk=dkey(today()); if(!ui.todoDay) ui.todoDay=tk; var day=ui.todoDay, dd=parseKey(day)||today();
   var older=h('button',{type:'button',class:'mnav','aria-label':'اليوم السابق',onclick:function(){ui.todoDay=dkey(addDays(dd,-1)); rerender();}},'›'),
       newer=h('button',{type:'button',class:'mnav','aria-label':'اليوم التالي',onclick:function(){ui.todoDay=dkey(addDays(dd,1)); rerender();}},'‹');
   var rel=day===tk?'اليوم':(day===dkey(addDays(today(),1))?'غدًا':(day===dkey(addDays(today(),-1))?'أمس':''));
-  root.append(h('div',{class:'mbar'},older,h('div',{class:'mtitle'},WDAYS[dd.getDay()]+' '+fmtDate(dd),h('small',{},rel||ny(dd.getFullYear()))),newer));
+  root.append(h('div',{class:'mbar todobar'},older,h('div',{class:'mtitle'},WDAYS[dd.getDay()]+' '+fmtDate(dd),h('small',{},rel||ny(dd.getFullYear()))),newer));
   var pws=weekStart(dd), pr=S.promise[dkey(pws)], prTxt=pr&&(pr.text||'').trim();
-  root.append(h('section',{class:'hero mini'},h('h2',{class:'motto'},'كل يوم ممكن تكون بداية جديدة'),h('img',{src:imgSrc('can'),alt:''})));
+  if(!S.imgs||typeof S.imgs!=='object'||Array.isArray(S.imgs)) S.imgs={};
+  var MOT0='كل يوم ممكن تكون بداية جديدة', motObj=S.imgs.__motto||{}, motTxt=((motObj.text||'').trim())||MOT0, hero=h('section',{class:'hero mini'});
+  function paintHero(edit){
+    if(!edit){ hero.replaceChildren(h('h2',{class:'motto'},motTxt),h('button',{type:'button',class:'motpen','aria-label':'تغيير العبارة',title:'تغيير العبارة',onclick:function(){paintHero(true)}},ic('pen')),h('img',{src:imgSrc('can'),alt:''})); return; }
+    var inp=h('textarea',{class:'txt motin',rows:2,'aria-label':'عبارتي'},motTxt===MOT0?'':motTxt);
+    function save(){var v=inp.value.trim(); S.imgs.__motto={text:v}; touch('imgs'); motTxt=v||MOT0; paintHero(false); toast(v?'تغيّرت العبارة':'رجعت العبارة الأصلية');}
+    hero.replaceChildren(h('div',{class:'motedit'},inp,h('div',{class:'row'},btn('حفظ',{icon:'check',cls:'primary small',on:save}),btn('العبارة الأصلية',{cls:'ghost small',on:function(){inp.value='';save();}}),btn('إلغاء',{cls:'ghost small',on:function(){paintHero(false)}}))));
+    setTimeout(function(){try{inp.focus()}catch(e){}},30);
+  }
+  paintHero(false); root.append(hero);
   root.append(h('section',{class:'letter homeletter todoletter t-violet'},
     h('div',{class:'lhead'},h('div',{class:'lto'},h('b',{},'وعد هذا الأسبوع')),btn(prTxt||(pr&&pr.ink)?'فتح':'اكتبي وعدك',{cls:'small',on:function(){ui.week=pws; go('promise')}})),
     h('p',{class:prTxt?'':'sub'},prTxt?pr.text:(pr&&pr.ink?'وعدك مكتوب بخط اليد.':'لم تكتبي وعد هذا الأسبوع بعد.')),
