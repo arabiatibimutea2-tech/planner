@@ -914,8 +914,8 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .thc-date{align-items:center; text-align:center}
 .thtime{font-size:13px; font-weight:600}
 .thacts{display:flex; flex-direction:column; gap:6px; align-items:center; margin-top:auto; width:100%}
-.thask{display:flex; flex-direction:column; align-items:center; gap:2px; text-decoration:none; background:#d97757; color:#fff; border-radius:10px; padding:6px 4px; font-size:11.5px; font-weight:600; width:100%; text-align:center; line-height:1.3}
-.thask .ic{width:16px; height:16px}
+.thask{display:flex; flex-direction:column; align-items:center; gap:2px; text-decoration:none; background:linear-gradient(135deg,#4285f4,#9b72cb 60%,#d96570); color:#fff; border-radius:10px; padding:6px 4px; font-size:11.5px; font-weight:600; width:100%; text-align:center; line-height:1.3}
+.thask .ic{width:16px; height:16px} .thask .gst{font-size:15px; line-height:1}
 .thask.off{opacity:.45}
 .thdel{border:0; background:transparent; color:var(--muted); width:30px; height:30px; display:grid; place-items:center; cursor:pointer}
 .thdel .ic{width:16px; height:16px}
@@ -3509,7 +3509,7 @@ VIEWS.review=function(root,meta){
   }
   var wask=h('a',{class:'btn primary thmask',href:'https://claude.ai/new',target:'_blank',rel:'noopener'},ic('star'),h('span',{},'تحليل الأسبوع مع Claude'));
   wask.addEventListener('click',function(){var tx=weekText(); wask.href='https://claude.ai/new?q='+encodeURIComponent(tx); try{navigator.clipboard.writeText(tx).then(function(){toast('نُسخ التقييم. إن لم يظهر في المحادثة، الصقيه.')},function(){})}catch(_){}});
-  root.append(h('div',{class:'row',style:'justify-content:center;margin:6px 0 18px'},wask,geminiBtn(weekText,'تحليل الأسبوع مع جيميناي')));
+  root.append(h('div',{class:'row',style:'justify-content:center;margin:6px 0 18px'},geminiBtn(weekText,'تحليل الأسبوع مع جيميناي')));
   var OLDQ=[['well','ماذا تحقق (تنعّم)؟'],['now','ماذا يحدث الآن (تهيئة)؟'],['share','ما الذي سأشاركه، وبأي نية؟'],['decide','القرار الذي يحتاج عقلًا منطقيًا'],['better','ما الذي أحسّنه؟'],['next','تركيزي للأسبوع القادم']].filter(function(q){return evHas(R,q[0])});
   if(OLDQ.length) root.append(h('section',{class:'card field rvold'},h('h3',{class:'block-t'},'من أسئلة المراجعة السابقة'),
     OLDQ.map(function(q){return h('div',{class:'field'},h('label',{class:'lbl'},q[1]),noteField({obj:R,key:q[0],inkKey:q[0]+'Ink',sec:'review',ph:'',label:q[1],rows:2}))})));
@@ -3634,7 +3634,7 @@ VIEWS.monthly=function(root,meta){
     '\nتقييمي للشهر: '+(R.rating||'—')+' من 5.\nعجلة الحياة: '+WH_AREAS.map(function(a){return a[2]+' '+(R.wheel&&R.wheel[a[0]]||'—')}).join('، ')+'\nمشاريعي: '+((R.proj||'').trim()||'—')+'\nالمالية والمبيعات: '+((R.money||'').trim()||'—')+'\nأهداف الشهر القادم: '+((R.next3||'').trim()||'—');}
   var ask=h('a',{class:'btn primary thmask',href:'https://claude.ai/new',target:'_blank',rel:'noopener'},ic('star'),h('span',{},'تحليل الشهر مع Claude'));
   ask.addEventListener('click',function(){var tx=fullText(); ask.href='https://claude.ai/new'+(tx.length<6000?'?q='+encodeURIComponent(tx):''); try{navigator.clipboard.writeText(tx).then(function(){toast('نُسخ التقييم. إن لم يظهر في المحادثة، الصقيه.')},function(){})}catch(_){} });
-  root.append(h('div',{class:'row',style:'justify-content:center;margin:6px 0 18px'},ask,geminiBtn(fullText,'تحليل الشهر مع جيميناي')));
+  root.append(h('div',{class:'row',style:'justify-content:center;margin:6px 0 18px'},geminiBtn(fullText,'تحليل الشهر مع جيميناي')));
 };
 
 
@@ -3652,7 +3652,7 @@ VIEWS.eval=function(root,meta){
     if(sub==='life'){ root.append(h('p',{class:'sub evnote'},'عجلة الحياة تقيس تقدّمك هذا الشهر في كل مجال من أهدافه وعاداته المربوطة به.')); VIEWS.life(root,EVMETA.life); }
     else {
       VIEWS.monthly(root,EVMETA.m);
-      var mr=ui.mrev, ask=root.querySelector('.thmask'); var ac=accountCard(new Date(mr.y,mr.m,1),new Date(mr.y,mr.m+1,0),MONTHS[mr.m]);
+      var mr=ui.mrev, ask=root.querySelector('.gemask'); var ac=accountCard(new Date(mr.y,mr.m,1),new Date(mr.y,mr.m+1,0),MONTHS[mr.m]);
       if(ask&&ask.parentNode) root.insertBefore(ac,ask.parentNode); else root.append(ac);
     }
   } else yearView(root,meta);
@@ -3746,7 +3746,7 @@ function yearView(root,meta){
   function fullText(){return 'هذا تقييمي السنوي لسنة '+y+' من تطبيق مخططي. حلليه لي بلطف ووضوح: ما الذي نجح، أين التراجع، الأنماط بين العادات والأهداف، واقترحي ٣ أولويات للسنة القادمة.\n\n'+report.join('\n')+'\nرضاي عن المجالات: '+A.map(function(a){return a.name+' '+(Y.areas[a.id]||'—')}).join('، ')+'\nتقييمي للسنة: '+(Y.rating||'—')+' من 5.\n'+QS.map(function(q){return q[1]+': '+((Y[q[0]]||'').trim()||'—')}).join('\n');}
   var ask=h('a',{class:'btn primary thmask',href:'https://claude.ai/new',target:'_blank',rel:'noopener'},ic('star'),h('span',{},'تحليل السنة مع Claude'));
   ask.addEventListener('click',function(){var tx=fullText(); ask.href='https://claude.ai/new'+(tx.length<6000?'?q='+encodeURIComponent(tx):''); try{navigator.clipboard.writeText(tx).then(function(){toast('نُسخ التقييم. إن لم يظهر في المحادثة الصقيه هناك')}).catch(function(){})}catch(e){}});
-  root.append(h('div',{class:'row',style:'justify-content:center;margin:6px 0 18px'},ask,geminiBtn(fullText,'تحليل السنة مع جيميناي')));
+  root.append(h('div',{class:'row',style:'justify-content:center;margin:6px 0 18px'},geminiBtn(fullText,'تحليل السنة مع جيميناي')));
 }
 
 /* ---------- list sections ---------- */
@@ -4366,12 +4366,12 @@ function thMonthView(root,meta){
     if(text.length<6000) ask.href='https://claude.ai/new?q='+encodeURIComponent(text); else ask.href='https://claude.ai/new';
     try{navigator.clipboard.writeText(text).then(function(){toast(text.length<6000?'نُسخ السجل. إن لم يظهر في المحادثة، الصقيه.':'السجل طويل، نُسخ كاملًا. الصقيه في المحادثة.')},function(){})}catch(_){}
   });
-  var dl=btn('تنزيل ملف الشهر',{icon:'download',on:function(){saveFile('سجل-الأفكار-'+MONTHS[m]+'-'+y+'.txt',new Blob(['﻿'+text],{type:'text/plain;charset=utf-8'})); toast('أُنزل الملف. أرفقيه في محادثة Claude.');}});
+  var dl=btn('تنزيل ملف الشهر',{icon:'download',on:function(){saveFile('سجل-الأفكار-'+MONTHS[m]+'-'+y+'.txt',new Blob(['﻿'+text],{type:'text/plain;charset=utf-8'})); toast('أُنزل الملف. أرفقيه في محادثة جيميناي.');}});
   var cp=btn('نسخ',{icon:'list',on:function(){try{navigator.clipboard.writeText(text).then(function(){toast('نُسخ سجل الشهر')},function(){toast('تعذّر النسخ')})}catch(_){toast('تعذّر النسخ')}}});
   root.append(h('section',{class:'card thsum t-'+meta.hue},
     h('div',{class:'thstats'},h('div',{class:'thstat'},h('b',{},n(st.n)),h('small',{},'فكرة')),h('div',{class:'thstat'},h('b',{},n(st.days)),h('small',{},'يوم')),drop('انخفاض التصديق',st.belief),drop('انخفاض الشدة',st.feel)),
     thSub('أكثر المشاعر'),chips(st.emo),thSub('أكثر التشوهات'),chips(st.dist),st.root.length?thSub('الجذور'):null,st.root.length?chips(st.root):null,
-    h('div',{class:'row thmacts'},ask,geminiBtn(function(){return text},'تحليل الشهر مع جيميناي'),dl,cp)));
+    h('div',{class:'row thmacts'},geminiBtn(function(){return text},'تحليل الشهر مع جيميناي'),dl,cp)));
   var table=h('div',{class:'thtable',role:'table','aria-label':'سجل أفكار الشهر'});
   table.append(h('div',{class:'throw thhead',role:'row'},TH_COLS.map(function(c){return h('div',{class:'thc thc-'+c[0],role:'columnheader'},h('b',{},c[1]))})));
   list.forEach(function(it){
@@ -4442,12 +4442,12 @@ VIEWS.thoughts=function(root,meta){
   }
   function rowActs(r){
     var full=TH_COLS.filter(function(c){return c[0]!=='date'&&thCellHas(r,c[0])}).length;
-    var ask=h('a',{class:'thask'+(full?'':' off'),href:'#',target:'_blank',rel:'noopener',title:'تقييم Claude لهذه الفكرة'},ic('star'),h('span',{},'تقييم Claude'));
+    var ask=h('a',{class:'thask'+(full?'':' off'),href:'https://gemini.google.com/app',target:'_blank',rel:'noopener',title:'تقييم جيميناي لهذه الفكرة'},h('span',{class:'gst','aria-hidden':'true'},'✦'),h('span',{},'تقييم جيميناي'));
     ask.addEventListener('click',function(e){
       e.stopPropagation();
       if(!thHas(r)){e.preventDefault(); toast('عبّئي الصف أولًا'); return;}
-      var q=thPrompt(r,dd); ask.href='https://claude.ai/new?q='+encodeURIComponent(q);
-      try{navigator.clipboard.writeText(q).then(function(){toast('نُسخ السجل. إن لم يظهر في المحادثة، الصقيه.')},function(){})}catch(_){}
+      var q=thPrompt(r,dd);
+      try{navigator.clipboard.writeText(q).then(function(){toast('نُسخ السجل. الصقيه في جيميناي واضغطي إرسال.')},function(){})}catch(_){}
     });
     var del=h('button',{type:'button',class:'thdel','aria-label':'حذف الصف',title:'حذف الصف'},ic('trash'));
     var conf=h('div',{class:'thconf',hidden:true},h('span',{},'حذف الصف؟'),h('button',{type:'button',class:'yes',onclick:function(e){e.stopPropagation(); dropBlobs(r); D.rows=D.rows.filter(function(x){return x!==r}); if(!D.rows.length) D.rows.push({id:uid()}); active=null; save(); drawRows();}},'نعم'),h('button',{type:'button',onclick:function(e){e.stopPropagation(); conf.hidden=true;}},'لا'));
