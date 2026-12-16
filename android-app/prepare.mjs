@@ -28,7 +28,7 @@ cut(/<link rel="manifest" href="manifest\.webmanifest">/, '<script src="native.j
 h = h.replace(/env\(safe-area-inset-(\w+)(,\s*0px)?\)/g, (m, s) => `var(--safe-area-inset-${s},env(safe-area-inset-${s},0px))`);
 swap('function saveFile(name,blob){', 'function saveFile(name,blob){ if(NATIVE.on) return NATIVE.save(name,blob);');
 swap('function saveLocal(){', 'function saveLocal(){ NATIVE.changed();');
-swap("store.mode='local'; appShown=true; setNote('تُحفظ على هذا الجهاز فقط'); render();", "store.mode='local'; appShown=true; setNote('تُحفظ على هذا الجهاز فقط'); render(); NATIVE.changed();");
+swap("store.mode='local'; appShown=true; setNote('تُحفظ على هذا الجهاز فقط'); render();", "store.mode='local'; appShown=true; setNote('تُحفظ على هذا الجهاز فقط'); render(); NATIVE.changed(); if(NATIVE.on) remTick();");
 swap('function startReminders(){', 'function startReminders(){ NATIVE.watch(function(){return reminderItems(dkey(today()),dkey(addDays(today(),13)))});');
 swap('function startRinging(){', 'function startRinging(){ if(NATIVE.on&&document.hidden) return; NATIVE.hush();');
 swap('function stopRinging(){', 'function stopRinging(){ NATIVE.hush();');
