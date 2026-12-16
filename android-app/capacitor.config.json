@@ -1,0 +1,8 @@
+{
+  "appId": "com.mukhattati.app",
+  "appName": "مخططي",
+  "webDir": "www",
+  "backgroundColor": "#edf1ec",
+  "android": { "allowMixedContent": false },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_bell", "iconColor": "#2F6B4F" } }
+}
