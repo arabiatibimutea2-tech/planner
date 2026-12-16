@@ -5614,6 +5614,22 @@ function winEditor(it){
       btn('صورة الإنجاز',{icon:'image',on:function(){ if(!winHasContent(it)){toast('اكتبي الإنجاز أولًا'); return;} showCard(it);}}),
       confirmBtn('حذف','تأكيد','trash',function(){ui.winEdit=null; delEntry('wins',it)},'small ghost')));
 }
+function winTile(w,i){
+      var gl=S.goals.filter(function(x){return x.id===w.goal})[0], hue=(gl&&gl.hue)||HUE_CYCLE[i%HUE_CYCLE.length],
+          photo=BLOBS[w.pic]&&BLOBS[w.pic].src, gsrc=gl?goalSrc(gl):'', tx=(w.text||'').trim(), art;
+      if(photo) art=h('img',{class:'stkimg photo',src:photo,alt:'',draggable:'false'});
+      else if(gsrc) art=h('img',{class:'stkimg',src:gsrc,alt:'',draggable:'false'});
+      else if(tx) art=h('span',{class:'stktxt'},tx.length>70?tx.slice(0,68)+'…':tx);
+      else{
+        var st=BLOBS[w.ink]&&BLOBS[w.ink].strokes, cv=document.createElement('canvas');
+        if(st&&st.length){var bx=inkBox(st), k=Math.min(150/bx.w,110/bx.h,1.2); cv.width=Math.ceil(bx.w*k)+4; cv.height=Math.ceil(bx.h*k)+4; drawStrokes(cv.getContext('2d'),st,bx.x-2/k,bx.y-2/k,k,LIGHT_PEN);}
+        art=h('span',{class:'stktxt'},cv);
+      }
+      var thx=isGrace(w)?((w.thanks||'').trim()||(w.thanksInk?'✎ بخط اليد':'')):'';
+      var cap=h('span',{class:'stkcap'},isGrace(w)?h('span',{class:'gracetag'},'🌸 نِعمة غير مكتوبة'):null,(photo||gsrc)&&tx?h('b',{},tx.length>60?tx.slice(0,58)+'…':tx):null,thx?h('span',{class:'gthanks'},'«'+(thx.length>60?thx.slice(0,58)+'…':thx)+'»'):null,h('span',{class:'stkmeta'},fmtFull(parseKey(w.at)||today())));
+      return h('button',{type:'button',class:'stk t-'+(isGrace(w)&&!gl?'rose':hue)+(i%2?' alt':(i%3===2?' alt2':'')),'aria-label':'إنجاز: '+(tx.slice(0,60)||'بدون عنوان')+'، '+fmtFull(parseKey(w.at)||today())+'. فتح',
+        onclick:function(){showCard(w,{label:'تعديل',on:function(){ui.winEdit=w.id; if(location.hash.replace('#','')==='wins') rerender(); else go('wins'); window.scrollTo(0,0);}})}},art,cap);
+}
 function evWinsCard(list,title){
   list=list.filter(winHasContent).sort(byDateDesc);
   var nG=list.filter(isGrace).length, c=h('section',{class:'card field mcard evwins'});
