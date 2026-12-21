@@ -1735,6 +1735,14 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 .pcdots{display:flex; flex-wrap:wrap; gap:2px; justify-content:center}
 .pcdots i{width:15px; height:15px; border-radius:50%; background:var(--c); display:grid; place-items:center; font-style:normal; font-size:9px; color:#fff}
 .pcdots i.done{opacity:.55}
+.pcmini{display:flex; flex-direction:column; gap:1px; width:100%; align-items:center; text-align:center; overflow:hidden}
+.pcm{display:flex; flex-direction:column; align-items:center; line-height:1.15; max-width:100%; color:var(--c)}
+.pcm b{font-size:7.5px; font-weight:700}
+.pcm em{font-style:normal; font-size:7.5px; font-weight:600; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; max-width:100%}
+.pcm.done{opacity:.5}
+.pctmrow{display:flex; align-items:center; gap:8px}
+.pctmrow .lbl{margin:0; flex:none}
+.pctmrow .pctime{flex:1; min-width:0}
 .pcleg{display:flex; flex-wrap:wrap; gap:10px; font-size:12px; margin-bottom:10px}
 .pcleg span{display:flex; align-items:center; gap:4px}
 .pcleg i{width:10px; height:10px; border-radius:50%; background:var(--c); display:inline-block}
@@ -3953,9 +3961,12 @@ VIEWS.pubcal=function(root,meta){
   var g=h('div',{class:'pcgrid'}); ['ح','ن','ث','ر','خ','ج','س'].forEach(function(lb){g.append(h('span',{class:'pcwh'},lb))});
   var first=new Date(y,m,1).getDay(); for(var e=0;e<first;e++) g.append(h('span',{class:'pcempty'}));
   var tk=dkey(t);
-  for(var d2=1;d2<=dim;d2++){ (function(d2){ var k=dkey(new Date(y,m,d2)), L=pcDay(mk,k);
+  var minis={};
+  function paintMini(k){ var el=minis[k]; if(!el) return; el.replaceChildren.apply(el,pcDay(mk,k).filter(function(o){return (o.x.title||'').trim()||o.x.time}).map(function(o){
+    return h('span',{class:'pcm t-'+o.se.hue+(o.x.done?' done':'')},o.x.time?h('b',{},fmtTime(o.x.time)):null,(o.x.title||'').trim()?h('em',{},o.x.title.trim()):null)})); }
+  for(var d2=1;d2<=dim;d2++){ (function(d2){ var k=dkey(new Date(y,m,d2)), L=pcDay(mk,k), mini=h('span',{class:'pcmini'}); minis[k]=mini; paintMini(k);
     g.append(h('button',{type:'button',class:'pcday'+(k===tk?' today':'')+(ui.pcDay===k?' sel':''),'aria-label':n(d2)+' '+MONTHS[m]+(L.length?' · '+L.length+' نشر':''),onclick:function(){try{document.activeElement&&document.activeElement.blur()}catch(x){} ui.pcDay=ui.pcDay===k?'':k; rerender(); setTimeout(function(){var pnl=$('.pcpanel'); if(pnl) try{pnl.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(x){}},40);}},
-      h('span',{class:'pcd'},n(d2)),h('span',{class:'pcdots'},L.map(function(o){var nt=!o.x.done&&!((o.x.title||'').trim()); return h('i',{class:'t-'+o.se.hue+(o.x.done?' done':'')+(nt?' notitle':''),title:o.se.name+(nt?' · بدون عنوان':'')},o.x.done?'✓':(nt?'!':''))}))));
+      h('span',{class:'pcd'},n(d2)),h('span',{class:'pcdots'},L.map(function(o){var nt=!o.x.done&&!((o.x.title||'').trim()); return h('i',{class:'t-'+o.se.hue+(o.x.done?' done':'')+(nt?' notitle':''),title:o.se.name+(nt?' · بدون عنوان':'')},o.x.done?'✓':(nt?'!':''))})),mini));
   })(d2); }
   root.append(g);
   if(P.series.length) root.append(h('div',{class:'pcleg'},P.series.map(function(se){return h('span',{class:'t-'+se.hue},h('i',{}),se.name||'—')})),h('div',{class:'pcleg pcleg2'},h('span',{},h('i',{class:'notitle'},'!'),'ما كتبتِ عنوانه بعد'),h('span',{},h('i',{class:'full'}),'جاهز بعنوانه'),h('span',{},h('i',{class:'done'},'✓'),'نُشر')));
@@ -3965,9 +3976,11 @@ VIEWS.pubcal=function(root,meta){
     pnl.append(h('h3',{class:'block-t'},WDAYS[dd.getDay()]+' '+n(dd.getDate())+' '+MONTHS[m]));
     if(!L2.length) pnl.append(h('p',{class:'sub'},'ما فيه نشر في هذا اليوم.'));
     L2.forEach(function(o){ var x=pcItem(mk,k2,o.se.id);
-      var ti=h('input',{class:'txt',value:x.title||'',placeholder:'عنوان الحلقة (اختياري)','aria-label':'عنوان الحلقة'}); ti.addEventListener('input',function(){x.title=ti.value; touch('pubcal');});
+      var ti=h('input',{class:'txt',value:x.title||'',placeholder:'عنوان الحلقة (اختياري)','aria-label':'عنوان الحلقة'}); ti.addEventListener('input',function(){x.title=ti.value; touch('pubcal'); paintMini(k2);});
+      var tmI=h('input',{type:'time',class:'txt pctime',value:x.time||'','aria-label':'وقت النشر'}); tmI.addEventListener('input',function(){x.time=tmI.value; touch('pubcal'); paintMini(k2);});
+      var tmRow=h('div',{class:'pctmrow'},h('label',{class:'lbl'},'وقت النشر'),tmI,x.time?btn('مسح',{cls:'small ghost',on:function(){delete x.time; tmI.value=''; touch('pubcal'); paintMini(k2);}}):null);
       pnl.append(h('div',{class:'pcep t-'+o.se.hue+(x.done?' done':'')},h('div',{class:'pcephead'},h('span',{class:'pcico'},emoNode(o.se.emo||'📺')),h('b',{},o.se.name||'—'),
-        h('button',{type:'button',class:'chk','aria-pressed':x.done?'true':'false','aria-label':'نُشر',onclick:function(){x.done=!x.done; touch('pubcal'); rerender(); if(x.done) toast('مبروك! نُشرت «'+(o.se.name||'')+'» ✓');}},h('b',{},ic('check')))),ti,
+        h('button',{type:'button',class:'chk','aria-pressed':x.done?'true':'false','aria-label':'نُشر',onclick:function(){x.done=!x.done; touch('pubcal'); rerender(); if(x.done) toast('مبروك! نُشرت «'+(o.se.name||'')+'» ✓');}},h('b',{},ic('check')))),ti,tmRow,
         h('div',{class:'row'},o.ruled?btn('إلغاء النشر هذا اليوم',{cls:'small ghost',on:function(){x.off=true; x.add=false; touch('pubcal'); rerender();}}):btn('إزالة من هذا اليوم',{cls:'small ghost',on:function(){x.add=false; touch('pubcal'); rerender();}}))));
     });
     var others=P.series.filter(function(se){return !L2.some(function(o){return o.se===se})});
@@ -5016,7 +5029,7 @@ VIEWS.todo=function(root,meta){
       return its;
     });
     row=h('div',{class:'stepr mrow pubr'+(o.x.done?' done':'')},chk,h('span',{class:'mhpic tico emo'},emoNode(se.emo||'📺')),
-      h('div',{class:'stbody'},h('b',{class:'habn'},(se.name||'نشر')+(o.x.title?' · '+o.x.title:'')),h('div',{class:'chips'},h('span',{class:'chip'},'تقويم النشر'),!o.x.done&&!((o.x.title||'').trim())?h('span',{class:'chip'},'! بدون عنوان بعد'):null)),menuB);
+      h('div',{class:'stbody'},h('b',{class:'habn'},(se.name||'نشر')+(o.x.title?' · '+o.x.title:'')),h('div',{class:'chips'},h('span',{class:'chip'},'تقويم النشر'),o.x.time?h('span',{class:'chip'},'🕒 '+fmtTime(o.x.time)):null,!o.x.done&&!((o.x.title||'').trim())?h('span',{class:'chip'},'! بدون عنوان بعد'):null)),menuB);
     box.append(h('div',{class:'trw','data-k':'p:'+se.id},row));
   }
   function habitRow(hb,box,after){
