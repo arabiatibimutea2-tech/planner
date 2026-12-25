@@ -1556,6 +1556,10 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 
 .tmap .tlab.done .tdate,.tmap .tlab.done .tdate *,.tmap .tlab .tdate[class]{background:none!important; background-color:transparent!important; box-shadow:none!important; border:0!important; padding:0!important}
 .trw[data-k="h:wake"] .mvbtns{visibility:hidden}
+.trw.going{opacity:0; transform:translateX(-14px); transition:opacity .28s ease .25s,transform .28s ease .25s}
+.list:not(.showdone)>.trw.gone{display:none}
+.donefold{align-self:flex-start; border:0; background:none; color:var(--muted); font:inherit; font-size:14px; min-height:40px; padding:6px 4px; cursor:pointer}
+@media (prefers-reduced-motion:reduce){.trw.going{transition:none}}
 
 .mrow .tico.emo{background:transparent; font-size:26px; line-height:1; display:grid; place-items:center; cursor:pointer}
 .todo .mrow.done .tico.emo{opacity:.45}
@@ -4866,13 +4870,33 @@ function habitMove(hb,day,pk){var H=S.habits; if(!H.moves||typeof H.moves!=='obj
   if(pk===(validPk(hb.pk)?hb.pk:'fajr')) delete m[hb.id]; else m[hb.id]=pk; if(!Object.keys(m).length) delete H.moves[day];
   var lim=dkey(addDays(today(),-60)); Object.keys(H.moves).forEach(function(k){if(k<lim) delete H.moves[k]}); touch('habits');}
 function ordersMap(){if(!S.orders||typeof S.orders!=='object'||Array.isArray(S.orders)) S.orders={}; return S.orders}
+/* finished rows leave the list; one small button per period brings them back */
+function doneFold(box,pk){
+  if(!ui.doneOpen) ui.doneOpen={};
+  function rows(){return [].slice.call(box.children).filter(function(e){return e.classList.contains('trw')})}
+  function isDn(w){var m=w.querySelector('.mrow'); return !!m&&m.classList.contains('done')}
+  function paint(){
+    var old=box.querySelector('.donefold'), L=rows(), c=L.filter(isDn).length, open=!!ui.doneOpen[pk]; if(old) old.remove();
+    box.classList.toggle('showdone',open); if(!c) return;
+    box.append(h('button',{type:'button',class:'donefold','aria-expanded':open?'true':'false',onclick:function(){ui.doneOpen[pk]=!ui.doneOpen[pk]; rows().forEach(function(w){w.classList.toggle('gone',isDn(w))}); paint();}},
+      open?'إخفاء المنجزة':(c===L.length?'✓ أنجزتِ الكل':'✓ المنجزة')+' ('+n(c)+')'));
+  }
+  rows().forEach(function(w){w.classList.toggle('gone',isDn(w))}); paint();
+  if(box.dataset.fold) return; box.dataset.fold='1';
+  box.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.chk'), w=b&&b.closest('.trw'); if(!w||w.parentNode!==box) return;
+    if(!isDn(w)){w.classList.remove('gone','going'); paint(); return;}
+    if(ui.doneOpen[pk]){w.classList.add('gone'); paint(); return;}
+    w.classList.add('going'); setTimeout(function(){w.classList.remove('going'); if(isDn(w)) w.classList.add('gone'); paint();},560);
+  });
+}
 function orderBox(box,key){
   var ord=ordersMap()[key]||[], ws=[].slice.call(box.children).filter(function(e){return e.classList&&e.classList.contains('trw')});
   if(ord.length){ ws.map(function(w,i){var k=ord.indexOf(w.getAttribute('data-k')); return {w:w,k:k<0?1e6+i:k}}).sort(function(a,b){return a.k-b.k}).forEach(function(o){box.append(o.w)}); }
   var pin=box.querySelector('.trw[data-k="h:wake"]'); if(pin) box.insertBefore(pin,box.firstChild);
   ws.forEach(function(w){
     var row=w.querySelector('.mrow'); if(!row||row.querySelector('.mvbtns')) return;
-    function mv(dir){ var sib=dir<0?w.previousElementSibling:w.nextElementSibling; while(sib&&!sib.classList.contains('trw')) sib=dir<0?sib.previousElementSibling:sib.nextElementSibling;
+    function mv(dir){ var sib=dir<0?w.previousElementSibling:w.nextElementSibling; while(sib&&(!sib.classList.contains('trw')||(sib.classList.contains('gone')&&!box.classList.contains('showdone')))) sib=dir<0?sib.previousElementSibling:sib.nextElementSibling;
       if(!sib){toast(dir<0?'هي أول مهمة':'هي آخر مهمة'); return;} if(sib.getAttribute('data-k')==='h:wake'){toast('عادة الاستيقاظ مثبتة أول القائمة'); return;} if(dir<0) box.insertBefore(w,sib); else sib.after(w); saveOrder(box,key);
       w.classList.add('moved'); setTimeout(function(){w.classList.remove('moved')},400); }
     var g=h('div',{class:'mvbtns'},h('button',{type:'button','aria-label':'رفع المهمة',title:'رفع',onclick:function(e){e.stopPropagation(); mv(-1)}},'▲'),h('button',{type:'button','aria-label':'إنزال المهمة',title:'إنزال',onclick:function(e){e.stopPropagation(); mv(1)}},'▼'));
@@ -5199,7 +5223,7 @@ VIEWS.todo=function(root,meta){
       daySteps(day,pk).forEach(function(it){stepRow(it)});
       dayHabits(day,pk).forEach(function(hb){habitRow(hb,box,upC)});
       dayPubs(day,pk).forEach(function(o){pubRow(o,box,upC)});
-      orderBox(box,day+'|'+pk);
+      orderBox(box,day+'|'+pk); doneFold(box,pk);
     }
     var draft=ui.todoDraft[pk]||(ui.todoDraft[pk]={text:'',ink:''});
     var nf=noteField({obj:draft,key:'text',inkKey:'ink',sec:'todo',ph:'مهمة جديدة…',label:'مهمة جديدة في '+p[1],single:true});
