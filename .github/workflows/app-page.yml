@@ -1,0 +1,21 @@
+# كل تعديل على «مخططي» هنا ينزل وحده في تطبيق أندرويد. القطع الأصلية للتطبيق في فرع android.
+name: App page
+on:
+  push:
+    branches: [main]
+    paths: [index.html, .github/workflows/app-page.yml]
+permissions:
+  contents: write
+concurrency: android-web
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: android, path: app }
+      - run: PAGE_ONLY=1 node app/android-app/prepare.mjs
+        env: { WEB_DIR: '${{ github.workspace }}' }
+      - working-directory: app/android-app
+        run: bash push-files.sh android-web www/version.json www/index.*.html
