@@ -17,10 +17,12 @@ ok('native bridge', await p.evaluate(() => NATIVE.on));
 const box = await p.evaluate(() => { const r = e => Math.round(e.getBoundingClientRect().top), c = getComputedStyle(document.documentElement); return { top: c.paddingTop, bottom: c.paddingBottom, brand: r(document.querySelector('.brand')), h: innerHeight, sh: screen.height, over: document.documentElement.scrollWidth - innerWidth }; });
 ok('nothing under the status bar or off the side', (box.h < box.sh - 20 || (parseFloat(box.top) >= 20 && box.brand >= 20)) && box.over <= 1, JSON.stringify(box));
 ok('fonts inside the app', await p.evaluate(async () => { await document.fonts.load('16px "IBM Plex Sans Arabic"', 'مهمة'); await document.fonts.load('800 16px "Baloo Bhaijaan 2"', 'مهمة'); return document.fonts.check('16px "IBM Plex Sans Arabic"', 'مهمة') && !document.querySelector('link[href*="googleapis"]'); }));
-const at = await p.evaluate(() => { const d = new Date(Date.now() + 5 * 60000), z = x => String(x).padStart(2, '0'); return { day: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, tm: z(d.getHours()) + ':' + z(d.getMinutes()) }; });
+const at = await p.evaluate(() => { const d = new Date(Date.now() + 9 * 60000), z = x => String(x).padStart(2, '0'); return { day: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, tm: z(d.getHours()) + ':' + z(d.getMinutes()) }; });
 const T = { id: 'tst1', text: 'TESTTASK قراءة', done: false, rm: at.tm, rl: 0 };
+const sample = { fajr: [T], dhuhr: [{ ...T, id: 'tst2', text: 'TESTDEL', rm: '' }, { ...T, id: 'tst3', text: 'غسل الملابس', rm: '', emo: 'svg:wash' }], asr: [{ ...T, id: 'tst4', text: 'TICKME تصوير الحلقة', rm: '', emo: '🎬' }, { ...T, id: 'tst5', text: 'شراء الخضار والفواكه من السوق قبل المغرب وترتيبها في الثلاجة', rm: '', emo: '🛒' }], maghrib: [{ ...T, id: 'tst6', text: 'مراجعة النص', rm: '', done: true }], isha: [] };
+const goal = { id: 'gt', title: 'هدف تجريبي', hue: 'blue', img: '', freq: '', due: '', why: '', note: '', noteInk: '', done: false, subs: [], steps: [{ id: 'gs1', t: 'GOALSTEP خطوة', done: false, ink: '', d: at.day, tm: '', pk: 'asr' }, { id: 'gs2', t: 'خطوة ثانية', done: false, ink: '', d: '', tm: '' }] };
 await p.evaluate(() => { location.hash = 'home'; }); await wait(1500);
-await p.locator('input[aria-label="اختيار ملف النسخة الاحتياطية"]').setInputFiles({ name: 'planner-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'planner', v: 1, S: { todo: { [at.day]: { fajr: [T], dhuhr: [T].map(x => ({ ...x, id: 'tst2', text: 'TESTDEL', rm: '' })), asr: [], maghrib: [], isha: [] } } }, B: {} })) });
+await p.locator('input[aria-label="اختيار ملف النسخة الاحتياطية"]').setInputFiles({ name: 'planner-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'planner', v: 1, S: { todo: { [at.day]: sample }, goals: [goal] }, B: {} })) });
 await wait(3000); shot('2-restored');
 await p.evaluate(() => { location.hash = 'todo'; }); await wait(2500); shot('3-tasks');
 const vals = () => p.evaluate(() => [...document.querySelectorAll('#view textarea,#view input')].map(x => x.value).join('|') + document.querySelector('#view').textContent);
@@ -33,11 +35,41 @@ await wait(3500);
 ok('restored task can be edited', edited && (await pend()).some(n => /TESTEDIT/.test(n.title)), JSON.stringify((await pend()).map(n => n.title)));
 await p.evaluate(() => { location.hash = 'home'; }); await wait(1500);
 await p.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.textContent.includes('حفظ نسخة')).click(); }); await wait(4000); shot('4-export');
+// ---- الودجت: إضافته للشاشة، شطب مهمة والتطبيق مغلق، وإضافة سريعة ----
+const ui = () => { adb('shell uiautomator dump /sdcard/u.xml'); return adb('shell cat /sdcard/u.xml'); };
+const spot = (x, re) => { for (const m of x.matchAll(/<node [^>]*>/g)) if (re.test(m[0])) { const q = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number); return [(q[0] + q[2]) >> 1, (q[1] + q[3]) >> 1]; } return null; };
+const tapOn = async (re, ms = 2500) => { const at = spot(ui(), re); if (at) { adb(`shell input tap ${at[0]} ${at[1]}`); await wait(ms); } return !!at; };
+const file = n => { try { return adb(`shell run-as ${PKG} cat files/widget/${n}`); } catch { return ''; } };
+const kill = async () => { adb('shell input keyevent 3'); await wait(2000); adb(`shell run-as ${PKG} kill -9 ${adb(`shell pidof ${PKG}`).trim()}`); await wait(1500); };
 const docs = adb('shell "ls -R /sdcard/Documents"'); ok('backup file in Documents', /planner-backup-.*json/.test(docs), docs);
 adb('shell input keyevent 4'); await wait(1500);
+ok('page gives the widget its rows', /TICKME/.test(file('snap.json')) && /GOALSTEP/.test(file('snap.json')) && /svg:wash/.test(file('icons.json')));
+await p.evaluate(() => { location.hash = 'home'; }); await wait(1500); shot('w0-button');
+await p.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.textContent.includes('إضافة الودجت')).click(); }); await wait(3500); shot('w1-pin');
+ok('system offers the widget', await tapOn(/text="Add to home screen"|text="Add automatically"|text="Add"/i, 4000));
+adb('shell input keyevent 3'); await wait(4000); shot('w2-home');
+let x = ui(); if (!/TICKME/.test(x)) { adb('shell input swipe 900 1200 150 1200 200'); await wait(3000); x = ui(); shot('w2b-page2'); }
+ok('widget shows tasks', /TICKME/.test(x) || /TESTEDIT/.test(x), (x.match(/text="[^"]+"/g) || []).slice(0, 40).join(' '));
+await kill(); await wait(1000);
+const scrollTo = async re => { for (let i = 0; i < 6; i++) { if (spot(ui(), re)) return true; const [cx, cy] = spot(ui(), /resource-id="[^"]*w_list"/) || [540, 900]; adb(`shell input swipe ${cx} ${cy + 150} ${cx} ${cy - 150} 400`); await wait(1200); } return false; };
+await scrollTo(/TICKME/); ok('tap a task in the widget', await tapOn(/TICKME/)); shot('w3-ticked');
+await scrollTo(/GOALSTEP/); ok('tap a goal step', await tapOn(/GOALSTEP/));
+ok('taps are kept while closed', JSON.parse(file('ops.json') || '[]').length === 2, file('ops.json'));
+ok('plus opens the small sheet', await tapOn(/resource-id="[^"]*w_add"/, 4000)); shot('w4-quick');
+adb('shell input text QUICKONE'); await wait(1000); shot('w5-typed'); ok('add', await tapOn(/resource-id="[^"]*q_save"/, 3000)); shot('w6-after-add');
+ok('quick task in the widget', /QUICKONE/.test(file('snap.json')));
+adb('shell cmd uimode night yes'); await wait(3000); shot('w7-night'); adb('shell cmd uimode night no'); await wait(2000);
+ok('header opens the app', await tapOn(/resource-id="[^"]*w_head"/, 9000));
+p = await open(); shot('w8-app');
+const st = await p.evaluate(() => [...document.querySelectorAll('.trw')].map(w => ({ k: w.dataset.k, on: w.querySelector('.chk').getAttribute('aria-pressed') })));
+ok('planner took the ticks', ['t:tst4', 's:gs1'].every(k => st.some(q => q.k === k && q.on === 'true')), JSON.stringify(st)); ok('planner took the new task', /QUICKONE/.test(await vals()));
+await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]').length === 0);
+// ---- التحديث التلقائي ----
+const up = await p.evaluate(() => Capacitor.Plugins.Planner.update({ channel: 'test' })); ok('newer page downloaded', up.ready === true, JSON.stringify(up));
+await kill(); p = await open(); ok('newer page is used and data is kept', /UPDATED/.test(await p.evaluate(() => document.title)) && /TESTEDIT/.test(await vals()) && /QUICKONE/.test(await vals()), await p.evaluate(() => document.title)); shot('w9-updated');
 adb('shell input keyevent 3'); await wait(2500); adb(`shell run-as ${PKG} kill -9 ${adb(`shell pidof ${PKG}`).trim()}`); await wait(2500);
 let pid = ''; try { pid = adb(`shell pidof ${PKG}`).trim(); } catch {} ok('app is closed', !pid, pid);
-let got = false; for (let i = 0; i < 40 && !got; i++) { await wait(10000); got = /TESTEDIT/.test(adb('shell dumpsys notification --noredact')); }
+let got = false; for (let i = 0; i < 80 && !got; i++) { await wait(10000); got = /TESTEDIT/.test(adb('shell dumpsys notification --noredact')); }
 ok('alarm fires while closed', got, at.tm + ' now ' + adb('shell date +%H:%M:%S').trim());
 adb('shell cmd statusbar expand-notifications'); await wait(1500); shot('5-alarm'); adb('shell cmd statusbar collapse');
 p = await open(); await wait(1500); shot('6-reopen');

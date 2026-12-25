@@ -1,21 +1,23 @@
 // يبني www لتطبيق أندرويد من index.html الخاص بالموقع نفسه، دون تعديل نسخة الموقع.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.join(here, 'www');
 const web = path.resolve(process.env.WEB_DIR || path.join(here, '..'));
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out);
-fs.copyFileSync(path.join(here, 'native.js'), path.join(out, 'native.js'));
 fs.copyFileSync(path.join(web, 'icon-192.png'), path.join(out, 'icon-192.png'));
 let links = '';
 for (const [pkg, weights] of [['ibm-plex-sans-arabic', [400, 500, 600]], ['baloo-bhaijaan-2', [600, 800]], ['amiri-quran', [400]]]) {
+  for (const w of weights) links += `<link rel="stylesheet" href="fonts/${pkg}/${w}.css">`;
+  if (process.env.PAGE_ONLY) continue;
   const src = path.join(here, 'node_modules/@fontsource', pkg), dst = path.join(out, 'fonts', pkg);
   if (!fs.existsSync(src)) { if (process.env.CI) throw new Error('missing font ' + pkg); continue; }
   fs.mkdirSync(path.join(dst, 'files'), { recursive: true });
   for (const w of weights) {
     const css = fs.readFileSync(path.join(src, w + '.css'), 'utf8').replace(/,\s*url\([^)]*\.woff\)\s*format\([^)]*\)/g, '');
     for (const m of css.matchAll(/files\/([^)'"]+)/g)) fs.copyFileSync(path.join(src, 'files', m[1]), path.join(dst, 'files', m[1]));
-    fs.writeFileSync(path.join(dst, w + '.css'), css); links += `<link rel="stylesheet" href="fonts/${pkg}/${w}.css">`;
+    fs.writeFileSync(path.join(dst, w + '.css'), css);
   }
 }
 let h = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
@@ -24,7 +26,7 @@ const swap = (a, b) => { const n = h.split(a).length - 1; if (n !== 1) throw new
 const cut = (re, b) => { const n = [...h.matchAll(new RegExp(re, 'g'))].length; if (n !== 1) throw new Error(`expected 1 match, found ${n}: ${re}`); h = h.replace(re, () => b); };
 cut(/<link href="https:\/\/fonts\.googleapis\.com\/css2[^>]*>/, links);
 cut(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">/, ''); cut(/<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin>/, '');
-cut(/<link rel="manifest" href="manifest\.webmanifest">/, '<script src="native.js"></script>');
+cut(/<link rel="manifest" href="manifest\.webmanifest">/, `<script>${fs.readFileSync(path.join(here, 'native.js'), 'utf8')}</script>`);
 h = h.replace(/env\(safe-area-inset-(\w+)(,\s*0px)?\)/g, (m, s) => `var(--safe-area-inset-${s},env(safe-area-inset-${s},0px))`);
 swap('function saveFile(name,blob){', 'function saveFile(name,blob){ if(NATIVE.on) return NATIVE.save(name,blob);');
 swap('function saveLocal(){', 'function saveLocal(){ NATIVE.changed();');
@@ -39,5 +41,10 @@ swap('function capNoteClose(tag){', "function capNoteClose(tag){ if(NATIVE.on){ 
 swap("accept:'application/json,.json'", "accept:'*/*'");
 swap("if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){", 'if(false){');
 swap("var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;", 'var standalone=true;');
+cut(/\nrender\(\);\ninitStore\(\);\n/, '\n' + fs.readFileSync(path.join(here, 'widget-web.js'), 'utf8') + 'render();\ninitStore();\n');
+if (process.env.MARK) swap('</title>', process.env.MARK + '</title>');
 fs.writeFileSync(path.join(out, 'index.html'), h);
+const sha256 = createHash('sha256').update(h).digest('hex'), v = sha256.slice(0, 12);
+fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ v, sha256, ts: Date.now() }));
+if (process.env.PAGE_ONLY) fs.renameSync(path.join(out, 'index.html'), path.join(out, `index.${v}.html`));
 console.log('www ready');

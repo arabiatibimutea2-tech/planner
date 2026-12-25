@@ -3,11 +3,12 @@ on:
   push:
     branches: [android]
 permissions:
-  contents: read
+  contents: write
+concurrency: android
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: android-app
@@ -28,6 +29,11 @@ jobs:
           R=android/app/src/main/res
           rm -rf $R/drawable-port-* $R/drawable-land-* $R/mipmap-anydpi-v26
           cp -r res/* $R/
+          cp java/com/mukhattati/app/*.java android/app/src/main/java/com/mukhattati/app/
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'; s=open(p).read(); assert s.count('    </application>')==1
+          open(p,'w').write(s.replace('    </application>', open('manifest-parts.xml').read()+'    </application>'))
+          PY
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -q "versionCode ${{ github.run_number }}$" android/app/build.gradle
           M=android/app/src/main/AndroidManifest.xml
@@ -38,6 +44,11 @@ jobs:
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk mukhattati.apk
       - uses: actions/upload-artifact@v4
         with: { name: mukhattati-apk, path: android-app/mukhattati.apk }
+      - name: A newer page for the update test
+        run: |
+          mv www www-apk
+          MARK=UPDATED PAGE_ONLY=1 WEB_DIR=../web node prepare.mjs
+          bash push-files.sh android-test www/version.json www/index.*.html
       - name: Allow the emulator to use KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: npm install --no-save --no-audit --no-fund playwright-core@1
@@ -50,7 +61,17 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: android-app
-          script: node test.mjs
+          script: node test.mjs 2>&1 | tee shots.log; cp shots.log shots/log.txt; grep -q 'ALL PASS' shots.log
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-screens, path: android-app/shots }
+      - name: Keep the pictures of the test (sample data only)
+        if: always()
+        run: bash push-files.sh android-test shots/* || true
+      - name: Page updates and the APK link
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp www-apk/index.html "www-apk/index.$(node -p "JSON.parse(require('fs').readFileSync('www-apk/version.json')).v").html"
+          bash push-files.sh android-web www-apk/version.json www-apk/index.?*.html
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk mukhattati.apk --target android --title "مخططي ${{ github.run_number }}" --notes "ملف تثبيت مخططي على أندرويد."

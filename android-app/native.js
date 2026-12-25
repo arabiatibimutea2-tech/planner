@@ -3,6 +3,7 @@
 'use strict';
 var C=window.Capacitor, P=(C&&C.Plugins)||{}, LN=P.LocalNotifications, CH='alarm_v1', CAP_RUN=900001, CAP_END=900002;
 var perm='default', items=null, timer=null, lastSig='', asked=false, cap=null, queue=Promise.resolve();
+var PL=null, W=null, wT=null, wSig='', wQ=Promise.resolve(), started=Date.now(), checkedAt=0;
 function later(f){queue=queue.then(f).catch(function(e){console.error('NATIVE',e&&e.message||e)}); return queue;}
 function mapPerm(r){var d=r&&r.display; return d==='granted'?'granted':d==='denied'?'denied':'default';}
 function readPerm(){return LN.checkPermissions().then(function(r){perm=mapPerm(r); return perm;});}
@@ -31,10 +32,23 @@ function N(title,o){ if(/^test:/.test(o&&o.tag||'')) later(function(){return LN.
 N.requestPermission=function(cb){return LN.requestPermissions().then(function(r){perm=mapPerm(r); lastSig=''; NATIVE.changed(); if(cap) NATIVE.capEnd(cap); if(cb) cb(perm); return perm;});};
 Object.defineProperty(N,'permission',{get:function(){return perm;}});
 
+/* الودجت: ننقل ما شُطب أو أضيف فيه إلى التطبيق أولًا، ثم نرسل له آخر حالة. */
+function wLater(f){wQ=wQ.then(f).catch(function(e){console.error('WIDGET',e&&e.message||e)}); return wQ;}
+function push(){ clearTimeout(wT); if(!PL||!W||!W.ready()) return Promise.resolve(); return wLater(function(){ return W.snap().then(function(d){ var sig=d.snap+d.icons.length; if(sig===wSig) return; return PL.widget(d).then(function(){wSig=sig;}); }); }); }
+function pull(){ if(!PL||!W) return Promise.resolve(); if(!W.ready()){ setTimeout(pull,300); return Promise.resolve(); }
+  return wLater(function(){ return PL.ops().then(function(r){ var L=JSON.parse(r.ops||'[]'); if(!L.length&&!r.go) return; W.apply(L,r.go); wSig='';
+    if(L.length) return new Promise(function(ok){setTimeout(ok,500);}).then(function(){return PL.opsDone({upTo:String(L[L.length-1].n)});}); }); }).then(push); }
+/* تعديلات «مخططي» تنزل وحدها. إن وصلت والتطبيق فُتح للتو نعرضها فورًا، وإلا فعند الفتح التالي. */
+function update(){ if(!PL||Date.now()-checkedAt<18e5||navigator.onLine===false) return; checkedAt=Date.now(); PL.update({}).then(function(r){ if(!r.ready||!W) return;
+  if(Date.now()-started<12000&&W.ready()&&!W.editing()&&!document.querySelector('.alarmov')) pull().then(function(){PL.reload();}); else W.toast('وصل تحديث لمخططي، يظهر عند فتح التطبيق المرة القادمة'); }).catch(function(){}); }
+
 var NATIVE=window.NATIVE={
   on:!!(C&&C.isNativePlatform&&C.isNativePlatform()&&LN),
   watch:function(f){items=f;},
-  changed:function(){ if(!this.on) return; clearTimeout(timer); timer=setTimeout(function(){later(sync);},1200); },
+  changed:function(){ if(!this.on) return; clearTimeout(timer); timer=setTimeout(function(){later(sync);},1200); clearTimeout(wT); wT=setTimeout(push,900); },
+  widget:function(o){W=o;},
+  pin:function(){return PL&&PL.pin?PL.pin().then(function(r){return r.ok;}).catch(function(){return false;}):Promise.resolve(false);},
+  push:push, pull:pull,
   hush:function(){ if(this.on&&!document.hidden) LN.removeAllDeliveredNotifications().catch(function(){}); },
   capEnd:function(c){ if(!c&&document.hidden) return; cap=c; later(function(){
     return LN.cancel({notifications:[{id:CAP_END}]}).then(function(){
@@ -57,6 +71,10 @@ window.Notification=N;
 LN.createChannel({id:CH,name:'المنبهات والتذكيرات',importance:5,visibility:1,sound:'alarm.ogg',vibration:true}).catch(function(){});
 LN.createChannel({id:'timer_v1',name:'الكبسولة الجارية',importance:2,visibility:1}).catch(function(){});
 readPerm().catch(function(){});
+PL=C.registerPlugin?C.registerPlugin('Planner'):P.Planner;
+if(PL){ PL.addListener('ops',function(){pull();});
+  addEventListener('load',function(){ setTimeout(pull,50); setTimeout(function(){PL.booted(); update();},1500); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) push(); else {pull(); update();} }); }
 document.addEventListener('visibilitychange',function(){if(!document.hidden) readPerm().then(function(){NATIVE.changed();});});
 P.App.addListener('backButton',function(e){
   var pad=document.querySelector('#overlay');
