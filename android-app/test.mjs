@@ -54,9 +54,11 @@ await kill(); await wait(1000);
 const showWidget = async () => { for (const to of [[900, 150], [150, 900]]) { if (/w_list|w_head/.test(ui())) return; adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } };
 await showWidget();
 const scrollTo = async re => { for (let i = 0; i < 6; i++) { if (spot(ui(), re)) return true; const [cx, cy] = spot(ui(), /resource-id="[^"]*w_list"/) || [540, 900]; adb(`shell input swipe ${cx} ${cy + 150} ${cx} ${cy - 150} 400`); await wait(1200); } return false; };
-await scrollTo(/TICKME/); ok('tap a task in the widget', await tapOn(/TICKME/)); shot('w3-ticked');
+await scrollTo(/TICKME/); ok('tap a task in the widget', await tapOn(/TICKME/)); ok('finished task leaves the widget', !/text="TICKME/.test(ui()) && !/مراجعة النص/.test(ui())); shot('w3-ticked');
 await scrollTo(/GOALSTEP/); ok('tap a goal step', await tapOn(/GOALSTEP/));
 ok('taps are kept while closed', JSON.parse(file('ops.json') || '[]').length === 2, file('ops.json'));
+await scrollTo(/تراجع عن/); shot('w3b-undo'); ok('undo brings it back', await tapOn(/تراجع عن/) && /GOALSTEP/.test(ui()) && !/تراجع عن/.test(ui()), file('ops.json'));
+await scrollTo(/GOALSTEP/); ok('tick it again', await tapOn(/GOALSTEP/));
 ok('plus opens the small sheet', await tapOn(/resource-id="[^"]*w_add"/, 4000)); shot('w4-quick');
 adb('shell input text QUICKONE'); await wait(1000); shot('w5-typed'); ok('add', await tapOn(/resource-id="[^"]*q_save"/, 3000)); shot('w6-after-add');
 ok('quick task in the widget', /QUICKONE/.test(file('snap.json')));
@@ -64,6 +66,7 @@ await showWidget(); adb('shell cmd uimode night yes'); await wait(3000); shot('w
 await showWidget(); ok('header opens the app', await tapOn(/resource-id="[^"]*w_head"/, 9000));
 p = await open(); shot('w8-app');
 const st = await p.evaluate(() => [...document.querySelectorAll('.trw')].map(w => ({ k: w.dataset.k, on: w.querySelector('.chk').getAttribute('aria-pressed') })));
+ok('finished rows are hidden in the planner', await p.evaluate(() => [...document.querySelectorAll('.trw')].filter(w => w.querySelector('.mrow').classList.contains('done')).every(w => !w.offsetParent)));
 ok('planner took the ticks', ['t:tst4', 's:gs1'].every(k => st.some(q => q.k === k && q.on === 'true')), JSON.stringify(st)); ok('planner took the new task', /QUICKONE/.test(await vals()));
 await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]').length === 0);
 // ---- التحديث التلقائي ----

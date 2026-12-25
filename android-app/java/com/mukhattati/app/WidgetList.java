@@ -31,18 +31,20 @@ public class WidgetList extends RemoteViewsService {
             List<JSONObject> out = new ArrayList<>(); Map<String, Bitmap> got = new HashMap<>(); String today = Store.today();
             try {
                 JSONObject d = Store.snap(c).getJSONObject("days").getJSONObject(today), icons = Store.icons(c);
-                JSONArray ps = d.getJSONArray("p"); int now = Store.period(), n = ps.length();
+                JSONArray ps = d.getJSONArray("p"); int now = Store.period(), n = ps.length(); String last = Store.last(c, today); JSONObject undo = null;
                 for (int q = 0; q < n; q++) {
-                    int at = (now + q) % n; JSONObject p = ps.getJSONObject(at); JSONArray items = p.getJSONArray("i"); if (items.length() == 0) continue;
-                    int left = 0; for (int j = 0; j < items.length(); j++) if (items.getJSONObject(j).optInt("d") == 0) left++;
+                    int at = (now + q) % n; JSONObject p = ps.getJSONObject(at); JSONArray items = p.getJSONArray("i");
+                    int left = 0; for (int j = 0; j < items.length(); j++) { if (items.getJSONObject(j).optInt("d") == 0) left++; else if (items.getJSONObject(j).getString("i").equals(last)) undo = items.getJSONObject(j); }
+                    if (left == 0) continue; // finished items leave the widget
                     out.add(new JSONObject().put("head", p.getString("n")).put("now", q == 0).put("left", left).put("i", "head:" + p.getString("k")));
                     for (int j = 0; j < items.length(); j++) {
-                        JSONObject it = items.getJSONObject(j); out.add(it); String key = it.optString("c");
+                        JSONObject it = items.getJSONObject(j); if (it.optInt("d") == 1) continue; out.add(it); String key = it.optString("c");
                         if (!key.isEmpty() && !got.containsKey(key) && icons.has(key)) {
                             byte[] b = Base64.decode(icons.getString(key), Base64.DEFAULT); Bitmap m = BitmapFactory.decodeByteArray(b, 0, b.length); if (m != null) got.put(key, m);
                         }
                     }
                 }
+                if (undo != null && !out.isEmpty()) out.add(new JSONObject().put("undo", undo.getString("x")).put("i", last).put("d", 1));
             } catch (Exception e) { /* nothing saved for today: the empty text shows */ }
             rows = out; pics = got; day = today;
         }
@@ -54,12 +56,18 @@ public class WidgetList extends RemoteViewsService {
             if (r.has("head")) {
                 RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_head); int left = r.optInt("left"); boolean now = r.optBoolean("now");
                 v.setTextViewText(R.id.h_name, r.optString("head") + (now ? " · الآن" : ""));
-                v.setTextColor(R.id.h_name, c.getColor(now ? R.color.w_accent : R.color.w_muted));
-                v.setTextViewText(R.id.h_left, left == 0 ? "تمت ✓" : "باقي " + Store.ar(left));
+                ink(v, R.id.h_name, now ? R.color.w_accent : R.color.w_muted);
+                v.setTextViewText(R.id.h_left, "باقي " + Store.ar(left));
+                return v;
+            }
+            if (r.has("undo")) {
+                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_undo);
+                v.setTextViewText(R.id.u_text, "↩ تراجع عن «" + r.optString("undo") + "»");
+                v.setOnClickFillInIntent(R.id.u_text, new Intent().putExtra("i", r.optString("i")).putExtra("day", day).putExtra("v", 0));
                 return v;
             }
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_row); boolean done = r.optInt("d") == 1; String sub = r.optString("s"), emo = r.optString("e");
-            v.setTextViewText(R.id.r_text, r.optString("x")); v.setTextColor(R.id.r_text, c.getColor(done ? R.color.w_muted : R.color.w_ink));
+            v.setTextViewText(R.id.r_text, r.optString("x")); ink(v, R.id.r_text, done ? R.color.w_muted : R.color.w_ink);
             v.setInt(R.id.r_text, "setPaintFlags", Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | (done ? Paint.STRIKE_THRU_TEXT_FLAG : 0));
             v.setTextViewText(R.id.r_sub, sub); v.setViewVisibility(R.id.r_sub, sub.isEmpty() ? View.GONE : View.VISIBLE);
             v.setImageViewResource(R.id.r_chk, done ? R.drawable.w_check_on : R.drawable.w_check_off);
@@ -72,10 +80,13 @@ public class WidgetList extends RemoteViewsService {
             return v;
         }
 
+        /** By name where Android can, so the text follows light and dark at once. */
+        private void ink(RemoteViews v, int id, int color) { if (android.os.Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", color); else v.setTextColor(id, c.getColor(color)); }
+
         @Override public int getCount() { return rows.size(); }
         @Override public RemoteViews getLoadingView() { return new RemoteViews(c.getPackageName(), R.layout.widget_loading); }
-        @Override public int getViewTypeCount() { return 3; }
-        @Override public long getItemId(int at) { return at < rows.size() ? rows.get(at).optString("i").hashCode() : at; }
+        @Override public int getViewTypeCount() { return 4; }
+        @Override public long getItemId(int at) { return at < rows.size() ? (rows.get(at).has("undo") ? "undo" : rows.get(at).optString("i")).hashCode() : at; }
         @Override public boolean hasStableIds() { return true; }
     }
 }

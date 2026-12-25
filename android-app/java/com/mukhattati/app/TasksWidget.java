@@ -44,7 +44,7 @@ public class TasksWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_count, all == 0 ? "" : Store.ar(done) + " من " + Store.ar(all));
         v.setProgressBar(R.id.w_bar, Math.max(1, all), done, false);
         v.setViewVisibility(R.id.w_bar, all == 0 ? View.INVISIBLE : View.VISIBLE);
-        v.setTextViewText(R.id.w_empty, day == null ? "افتحي مخططي لتظهر مهامك هنا" : "ما في مهام اليوم");
+        v.setTextViewText(R.id.w_empty, day == null ? "افتحي مخططي لتظهر مهامك هنا" : all > 0 ? "أنجزتِ مهام اليوم كلها ✓" : "ما في مهام اليوم");
         v.setEmptyView(R.id.w_list, R.id.w_empty);
         v.setRemoteAdapter(R.id.w_list, new Intent(c, WidgetList.class).setData(Uri.parse("planner://list/" + id)));
         int mutable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
@@ -66,6 +66,7 @@ public class TasksWidget extends AppWidgetProvider {
         if (ROW.equals(a)) {
             String item = in.getStringExtra("i"), day = in.getStringExtra("day"); if (item == null || day == null) return;
             try { Store.add(c, new JSONObject().put("t", "set").put("day", day).put("i", item).put("v", in.getIntExtra("v", 1))); } catch (Exception e) { return; }
+            Store.last(c, day, in.getIntExtra("v", 1) == 1 ? item : "");
             refresh(c); PlannerPlugin.ping(); return;
         }
         super.onReceive(c, in);

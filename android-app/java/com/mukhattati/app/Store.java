@@ -55,6 +55,13 @@ final class Store {
         write(c, "ops.json", a.toString()); write(c, "snap.json", s.toString());
     }
 
+    /** The item that was finished last in the widget, so that one tap can bring it back. */
+    static synchronized void last(Context c, String day, String item) { try { write(c, "last.json", new JSONObject().put("day", day).put("i", item).toString()); } catch (Exception e) { /* only the undo row is lost */ } }
+
+    static synchronized String last(Context c, String day) {
+        try { JSONObject o = new JSONObject(read(c, "last.json")); return day.equals(o.getString("day")) ? o.getString("i") : ""; } catch (Exception e) { return ""; }
+    }
+
     static synchronized void done(Context c, long upTo) throws Exception {
         JSONArray a = ops(c), keep = new JSONArray();
         for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).getLong("n") > upTo) keep.put(a.getJSONObject(i));
