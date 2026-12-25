@@ -1,0 +1,59 @@
+/sdcard/s.png: 1 file pulled, 0 skipped. 11.5 MB/s (55872 bytes in 0.005s)
+PASS native bridge 
+PASS nothing under the status bar or off the side {"top":"0px","bottom":"0px","brand":12,"h":842,"sh":915,"over":0}
+PASS fonts inside the app 
+/sdcard/s.png: 1 file pulled, 0 skipped. 92.1 MB/s (1119434 bytes in 0.012s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 102.8 MB/s (338108 bytes in 0.003s)
+PASS restored data is shown 
+PASS reminder scheduled in Android [{"id":863815865,"title":"تذكير: TESTTASK قراءة","body":"مهمة · الفجر","schedule":{"at":"Fri Dec 25 14:17:00 UTC 2026","count":1,"repeats":false},"extra":{"key":"t:tst1:2026-12-25"},"isExactNotification":true,"isExactMandatory":false}]
+PASS exact alarm 
+PASS restored task can be edited ["تذكير: TESTEDIT قراءة"]
+/sdcard/s.png: 1 file pulled, 0 skipped. 166.9 MB/s (469825 bytes in 0.003s)
+PASS backup file in Documents /sdcard/Documents:
+مخططي
+
+/sdcard/Documents/مخططي:
+planner-backup-2026-12-25.json
+
+PASS page gives the widget its rows 
+/sdcard/s.png: 1 file pulled, 0 skipped. 68.0 MB/s (1119342 bytes in 0.016s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 12.8 MB/s (142084 bytes in 0.011s)
+PASS system offers the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 105.1 MB/s (911308 bytes in 0.008s)
+PASS widget shows tasks text="الجمعة ٢٥ ديسمبر" text="١ من ١٢" text="الظهر · الآن" text="باقي ٢" text="TESTDEL" text="غسل الملابس" text="العصر" text="باقي ٣" text="&#127916;" text="TICKME تصوير الحلقة" text="&#128722;" text="شراء الخضار والفواكه من السوق قبل المغرب وترتيبها في الثلاجة" text="GOALSTEP خطوة" text="&#127919; هدف تجريبي" text="الفجر" text="باقي ٦" text="أستيقظ باكرًا" text="عادة" text="Phone" text="Messages" text="Chrome" text="مخططي"
+PASS tap a task in the widget 
+PASS finished task leaves the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 145.4 MB/s (909806 bytes in 0.006s)
+PASS tap a goal step 
+PASS taps are kept while closed [{"t":"set","day":"2026-12-25","i":"t:tst4","v":1,"n":1798207790625},{"t":"set","day":"2026-12-25","i":"s:gs1","v":1,"n":1798207801107}]
+/sdcard/s.png: 1 file pulled, 0 skipped. 109.1 MB/s (940051 bytes in 0.008s)
+PASS undo brings it back [{"t":"set","day":"2026-12-25","i":"t:tst4","v":1,"n":1798207790625},{"t":"set","day":"2026-12-25","i":"s:gs1","v":1,"n":1798207801107},{"t":"set","day":"2026-12-25","i":"s:gs1","v":0,"n":1798207820789}]
+PASS tick it again 
+PASS plus opens the small sheet 
+/sdcard/s.png: 1 file pulled, 0 skipped. 70.4 MB/s (310247 bytes in 0.004s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 96.5 MB/s (311058 bytes in 0.003s)
+PASS add 
+/sdcard/s.png: 1 file pulled, 0 skipped. 103.8 MB/s (942616 bytes in 0.009s)
+PASS quick task in the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 120.5 MB/s (896382 bytes in 0.007s)
+PASS header opens the app 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/s.png: 1 file pulled, 0 skipped. 93.7 MB/s (335743 bytes in 0.003s)
+PASS finished rows are hidden in the planner 
+PASS planner took the ticks [{"k":"h:wake","on":"false"},{"k":"t:tst1","on":"false"},{"k":"h:quran","on":"false"},{"k":"h:learn","on":"false"},{"k":"h:sport","on":"false"},{"k":"h:food","on":"false"},{"k":"t:tst2","on":"false"},{"k":"t:tst3","on":"false"},{"k":"t:wmy32iv32","on":"false"},{"k":"t:tst4","on":"true"},{"k":"t:tst5","on":"false"},{"k":"s:gs1","on":"true"},{"k":"t:tst6","on":"true"}]
+PASS planner took the new task 
+PASS nothing left waiting 
+PASS newer page downloaded {"ready":true}
+Warning: Activity not started, its current task has been brought to the front
+PASS newer page is used and data is kept مخطط عاداتيUPDATED
+/sdcard/s.png: 1 file pulled, 0 skipped. 79.9 MB/s (335743 bytes in 0.004s)
+PASS app is closed 8274
+PASS alarm fires while closed 14:17 now 14:17:07
+/sdcard/s.png: 1 file pulled, 0 skipped. 49.8 MB/s (120355 bytes in 0.002s)
+Warning: Activity not started, its current task has been brought to the front
+/sdcard/s.png: 1 file pulled, 0 skipped. 75.7 MB/s (304889 bytes in 0.004s)
+PASS reminder card opens with the app 
+PASS edit kept after closing 
+PASS updating keeps data 
+PASS data after update 
+ALL PASS
