@@ -39,9 +39,16 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>#' $M
           grep -q USE_EXACT_ALARM $M
-          mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
+          grep -q 'applicationId "com.mukhattati.app"' android/app/build.gradle
+          sed -i 's/applicationId "com.mukhattati.app"/applicationId "com.mukhattati.planner"/' android/app/build.gradle
+          cat signing.gradle >> android/app/build.gradle
       - run: cd android && ./gradlew --no-daemon assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk mukhattati.apk
+      - name: Always the same signature, or no phone can update
+        run: |
+          S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
+          $S verify --print-certs mukhattati.apk | tee sign.txt
+          grep -qi 744a2f787bfd5f753da4d9499ef1eba6b689ea2876961e6b2146fae8e54fbf7f sign.txt
       - uses: actions/upload-artifact@v4
         with: { name: mukhattati-apk, path: android-app/mukhattati.apk }
       - name: A newer page for the update test

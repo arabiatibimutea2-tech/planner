@@ -2,14 +2,14 @@
 import { _android } from 'playwright-core';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
-const PKG = 'com.mukhattati.app', adb = c => execSync('adb ' + c, { encoding: 'utf8', maxBuffer: 5e7 }), wait = ms => new Promise(r => setTimeout(r, ms));
+const PKG = 'com.mukhattati.planner', adb = c => execSync('adb ' + c, { encoding: 'utf8', maxBuffer: 5e7 }), wait = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync('shots', { recursive: true });
 let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'PASS ' : 'FAIL ') + n, x); if (!v) bad++; };
 const shot = n => { adb(`shell screencap -p /sdcard/s.png`); adb(`pull /sdcard/s.png shots/${n}.png`); };
 adb('install -r mukhattati.apk');
 adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
 const [dev] = await _android.devices(); dev.setDefaultTimeout(60000);
-const open = async () => { adb(`shell am start -n ${PKG}/.MainActivity`); await wait(6000); const w = await dev.webView({ pkg: PKG }); const p = await w.page(); p.setDefaultTimeout(30000); return p; };
+const open = async () => { adb(`shell am start -n ${PKG}/com.mukhattati.app.MainActivity`); await wait(6000); const w = await dev.webView({ pkg: PKG }); const p = await w.page(); p.setDefaultTimeout(30000); return p; };
 let p = await open();
 p.on('pageerror', e => ok('no page error', false, e.message));
 shot('1-first');
