@@ -9,7 +9,10 @@ const shot = n => { adb(`shell screencap -p /sdcard/s.png`); adb(`pull /sdcard/s
 adb('install -r mukhattati.apk');
 adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
 const [dev] = await _android.devices(); dev.setDefaultTimeout(60000);
-const open = async () => { adb(`shell am start -n ${PKG}/com.mukhattati.app.MainActivity`); await wait(6000); const w = await dev.webView({ pkg: PKG }); const p = await w.page(); p.setDefaultTimeout(30000); return p; };
+const open = async again => { adb(`shell am start -n ${PKG}/com.mukhattati.app.MainActivity`); await wait(6000); const w = await dev.webView({ pkg: PKG }); const p = await w.page(); p.setDefaultTimeout(30000);
+  if (await p.evaluate(() => innerHeight) > 0 || again) return p;
+  console.log('hidden page, starting the app anew'); adb(`shell am force-stop ${PKG}`); await wait(4000); return open(true); };
+await wait(20000); // the emulator still settles after its start
 let p = await open();
 p.on('pageerror', e => ok('no page error', false, e.message));
 shot('1-first');
