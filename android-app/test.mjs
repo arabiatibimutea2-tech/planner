@@ -51,6 +51,8 @@ adb('shell input keyevent 3'); await wait(4000); shot('w2-home');
 let x = ui(); if (!/TICKME/.test(x)) { adb('shell input swipe 900 1200 150 1200 200'); await wait(3000); x = ui(); shot('w2b-page2'); }
 ok('widget shows tasks', /TICKME/.test(x) || /TESTEDIT/.test(x), (x.match(/text="[^"]+"/g) || []).slice(0, 40).join(' '));
 await kill(); await wait(1000);
+const showWidget = async () => { for (const to of [[900, 150], [150, 900]]) { if (/w_list|w_head/.test(ui())) return; adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } };
+await showWidget();
 const scrollTo = async re => { for (let i = 0; i < 6; i++) { if (spot(ui(), re)) return true; const [cx, cy] = spot(ui(), /resource-id="[^"]*w_list"/) || [540, 900]; adb(`shell input swipe ${cx} ${cy + 150} ${cx} ${cy - 150} 400`); await wait(1200); } return false; };
 await scrollTo(/TICKME/); ok('tap a task in the widget', await tapOn(/TICKME/)); shot('w3-ticked');
 await scrollTo(/GOALSTEP/); ok('tap a goal step', await tapOn(/GOALSTEP/));
@@ -58,8 +60,8 @@ ok('taps are kept while closed', JSON.parse(file('ops.json') || '[]').length ===
 ok('plus opens the small sheet', await tapOn(/resource-id="[^"]*w_add"/, 4000)); shot('w4-quick');
 adb('shell input text QUICKONE'); await wait(1000); shot('w5-typed'); ok('add', await tapOn(/resource-id="[^"]*q_save"/, 3000)); shot('w6-after-add');
 ok('quick task in the widget', /QUICKONE/.test(file('snap.json')));
-adb('shell cmd uimode night yes'); await wait(3000); shot('w7-night'); adb('shell cmd uimode night no'); await wait(2000);
-ok('header opens the app', await tapOn(/resource-id="[^"]*w_head"/, 9000));
+await showWidget(); adb('shell cmd uimode night yes'); await wait(3000); shot('w7-night'); adb('shell cmd uimode night no'); await wait(2000);
+await showWidget(); ok('header opens the app', await tapOn(/resource-id="[^"]*w_head"/, 9000));
 p = await open(); shot('w8-app');
 const st = await p.evaluate(() => [...document.querySelectorAll('.trw')].map(w => ({ k: w.dataset.k, on: w.querySelector('.chk').getAttribute('aria-pressed') })));
 ok('planner took the ticks', ['t:tst4', 's:gs1'].every(k => st.some(q => q.k === k && q.on === 'true')), JSON.stringify(st)); ok('planner took the new task', /QUICKONE/.test(await vals()));
@@ -67,8 +69,8 @@ await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]'
 // ---- التحديث التلقائي ----
 const up = await p.evaluate(() => Capacitor.Plugins.Planner.update({ channel: 'test' })); ok('newer page downloaded', up.ready === true, JSON.stringify(up));
 await kill(); p = await open(); ok('newer page is used and data is kept', /UPDATED/.test(await p.evaluate(() => document.title)) && /TESTEDIT/.test(await vals()) && /QUICKONE/.test(await vals()), await p.evaluate(() => document.title)); shot('w9-updated');
-adb('shell input keyevent 3'); await wait(2500); adb(`shell run-as ${PKG} kill -9 ${adb(`shell pidof ${PKG}`).trim()}`); await wait(2500);
-let pid = ''; try { pid = adb(`shell pidof ${PKG}`).trim(); } catch {} ok('app is closed', !pid, pid);
+adb('shell input keyevent 3'); await wait(2500); const was = adb(`shell pidof ${PKG}`).trim(); adb(`shell run-as ${PKG} kill -9 ${was}`); await wait(2500);
+let pid = ''; try { pid = adb(`shell pidof ${PKG}`).trim(); } catch {} ok('app is closed', pid !== was && !new RegExp('topResumedActivity.*' + PKG).test(adb('shell dumpsys activity activities')), pid); // الودجت قد يوقظ العملية وحدها دون فتح التطبيق
 let got = false; for (let i = 0; i < 80 && !got; i++) { await wait(10000); got = /TESTEDIT/.test(adb('shell dumpsys notification --noredact')); }
 ok('alarm fires while closed', got, at.tm + ' now ' + adb('shell date +%H:%M:%S').trim());
 adb('shell cmd statusbar expand-notifications'); await wait(1500); shot('5-alarm'); adb('shell cmd statusbar collapse');
