@@ -36,7 +36,7 @@ Object.defineProperty(N,'permission',{get:function(){return perm;}});
 function wLater(f){wQ=wQ.then(f).catch(function(e){console.error('WIDGET',e&&e.message||e)}); return wQ;}
 function push(){ clearTimeout(wT); if(!PL||!W||!W.ready()) return Promise.resolve(); return wLater(function(){ return W.snap().then(function(d){ var sig=d.snap+d.icons.length; if(sig===wSig) return; return PL.widget(d).then(function(){wSig=sig;}); }); }); }
 function pull(){ if(!PL||!W) return Promise.resolve(); if(!W.ready()){ setTimeout(pull,300); return Promise.resolve(); }
-  return wLater(function(){ return PL.ops().then(function(r){ var L=JSON.parse(r.ops||'[]'); if(!L.length&&!r.go) return; W.apply(L,r.go); wSig='';
+  return wLater(function(){ return PL.ops().then(function(r){ NATIVE.api=r.api||1; var L=JSON.parse(r.ops||'[]'); if(!L.length&&!r.go) return; W.apply(L,r.go); wSig='';
     if(L.length) return new Promise(function(ok){setTimeout(ok,500);}).then(function(){return PL.opsDone({upTo:String(L[L.length-1].n)});}); }); }).then(push); }
 /* تعديلات «مخططي» تنزل وحدها. إن وصلت والتطبيق فُتح للتو نعرضها فورًا، وإلا فعند الفتح التالي. */
 function update(){ if(!PL||Date.now()-checkedAt<18e5||navigator.onLine===false) return; checkedAt=Date.now(); PL.update({}).then(function(r){ if(!r.ready||!W) return;
@@ -47,7 +47,8 @@ var NATIVE=window.NATIVE={
   watch:function(f){items=f;},
   changed:function(){ if(!this.on) return; clearTimeout(timer); timer=setTimeout(function(){later(sync);},1200); clearTimeout(wT); wT=setTimeout(push,900); },
   widget:function(o){W=o;},
-  pin:function(){return PL&&PL.pin?PL.pin().then(function(r){return r.ok;}).catch(function(){return false;}):Promise.resolve(false);},
+  api:1,
+  pin:function(kind){return PL&&PL.pin?PL.pin({kind:kind||'tasks'}).then(function(r){return r.ok;}).catch(function(){return false;}):Promise.resolve(false);},
   push:push, pull:pull,
   hush:function(){ if(this.on&&!document.hidden) LN.removeAllDeliveredNotifications().catch(function(){}); },
   capEnd:function(c){ if(!c&&document.hidden) return; cap=c; later(function(){

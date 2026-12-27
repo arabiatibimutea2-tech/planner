@@ -7,6 +7,13 @@ function wPic(key,src){ // a small picture for the widget, made once
       x.drawImage(im,(Z-w*k)/2,(Z-hh*k)/2,w*k,hh*k); wPics[key]=c.toDataURL('image/png').split(',')[1]||''; }catch(e){wPics[key]='';} ok(); };
     im.onerror=function(){wPics[key]=''; ok();}; im.src=src; });
 }
+function wInk(it,o){ // a handwritten idea goes to the widget as a picture on white paper
+  var b=o.ink&&BLOBS[o.ink]; if(!b||!b.strokes||!b.strokes.length) return '';
+  var key='ink:'+o.id+':'+b.strokes.length+':'+JSON.stringify(b.strokes[b.strokes.length-1]).length; it.c=key;
+  if(wPics[key]===undefined) try{ var q=inkBox(b.strokes), k=Math.min(1.5,460/q.w,300/q.h), c=document.createElement('canvas'), x=c.getContext('2d');
+    c.width=Math.ceil(q.w*k)+24; c.height=Math.ceil(q.h*k)+24; x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); drawStrokes(x,b.strokes,q.x-12/k,q.y-12/k,k,{a:'#1d2822',b:'#2f6b4f',c:'#b52468',d:'#2f5fa3'}); wPics[key]=c.toDataURL('image/png').split(',')[1]||''; }catch(e){wPics[key]='';}
+  return key;
+}
 function wSnap(){
   refreshHabits(); var days={}, jobs=[], used={};
   function face(it,o,extra){ // the row's picture: its own, else its icon, else the goal's or the habit's
@@ -23,9 +30,11 @@ function wSnap(){
       var ord=ordersMap()[day+'|'+pk]||[]; if(ord.length) L=L.map(function(x,k){var q=ord.indexOf(x.i); return {x:x,q:q<0?1e6+k:q}}).sort(function(a,b){return a.q-b.q}).map(function(o){return o.x});
       var w=L.filter(function(x){return x.i==='h:wake'})[0]; if(w) L=[w].concat(L.filter(function(x){return x!==w}));
       return {k:pk,n:p[1],i:L}; })}; })(addDays(today(),i)); }
-  return Promise.all(jobs).then(function(){ var ic={}; Object.keys(used).forEach(function(k){if(wPics[k]) ic[k]=wPics[k]}); return {snap:JSON.stringify({v:1,days:days}),icons:JSON.stringify(ic)}; });
+  var ideas=S.ideas.map(function(o,i){ var it={i:o.id,x:(o.text||'').trim(),h:HUE_CYCLE[i%HUE_CYCLE.length]}, k=wInk(it,o); if(k) used[k]=1; return it; }).filter(function(it){return it.x||it.c}).slice(0,60);
+  return Promise.all(jobs).then(function(){ var ic={}; Object.keys(used).forEach(function(k){if(wPics[k]) ic[k]=wPics[k]}); return {snap:JSON.stringify({v:1,days:days,ideas:ideas}),icons:JSON.stringify(ic)}; });
 }
 function wOne(op){ // same path as the tick inside the planner, so habits, goals, publishing and rewards stay in step
+  if(op.t==='idea'){ if(S.ideas.some(function(o){return o.id===op.id})) return false; S.ideas.unshift({id:op.id,text:op.x,ink:'',ico:'idea',at:op.at||dkey(today())}); touch('ideas'); return true; }
   var day=op.day, dq=parseKey(day); if(!dq) return false;
   if(op.t==='add'){ var id=op.id, have=PERIODS.some(function(p){return todoList(day,p[0]).some(function(t){return t.id===id})}); if(have||!validPk(op.pk)) return false;
     var nt={id:id,text:op.x,ink:'',done:false}, ae=autoEmo(op.x); if(ae) nt.emo=ae; todoList(day,op.pk,true).push(nt); touch('todo'); return true; }
@@ -38,12 +47,17 @@ function wOne(op){ // same path as the tick inside the planner, so habits, goals
 }
 function wApply(ops,go2){
   refreshHabits(); var ch=ops.map(wOne).some(Boolean);
-  if(go2==='todo'&&!isEditing()){ ui.todoDay=dkey(today()); if(ui.cur!=='todo') go('todo'); else {rerender(); window.scrollTo(0,0);} } else if(ch&&!isEditing()) rerender();
+  if(/^ideas/.test(go2||'')&&!isEditing()){ if(ui.cur!=='ideas') go('ideas'); else rerender();
+    var one=go2.slice(6), el=/^[\w-]+$/.test(one)&&document.querySelector('#view [data-id="'+one+'"]');
+    if(el) setTimeout(function(){el.scrollIntoView({block:'center'}); el.style.outline='3px solid var(--c)'; el.style.outlineOffset='3px'; setTimeout(function(){el.style.outline='';},1800);},60); }
+  else if(go2==='todo'&&!isEditing()){ ui.todoDay=dkey(today()); if(ui.cur!=='todo') go('todo'); else {rerender(); window.scrollTo(0,0);} } else if(ch&&!isEditing()) rerender();
   if(ops.length) saveLocal(); // at once, not after the usual pause
 }
 if(NATIVE.on){
   NATIVE.widget({snap:wSnap,apply:wApply,ready:function(){return store.mode==='local'},editing:isEditing,toast:toast});
+  var wPin=function(kind){NATIVE.pin(kind).then(function(ok){if(!ok) toast('اضغطي مطولًا على شاشة الجوال، ثم «الأدوات»، ثم «مخططي»')})};
+  var wIdeas=VIEWS.ideas; VIEWS.ideas=function(root,meta){ wIdeas(root,meta); if(NATIVE.api>=2) root.append(h('div',{class:'row',style:'justify-content:center;margin-top:26px'},btn('إضافة ودجت الأفكار للشاشة',{icon:'plus',cls:'ghost',on:function(){wPin('ideas')}}))); };
   var wHome=VIEWS.home; VIEWS.home=function(root,meta){ wHome(root,meta);
-    root.insertBefore(h('section',{class:'card'},h('h3',{class:'block-t'},'ودجت المهام'),h('p',{class:'sub'},'مهام اليوم على شاشة جوالك. تشطبينها وتضيفين عليها بدون فتح التطبيق.'),
-      h('div',{class:'row',style:'margin-top:10px'},btn('إضافة الودجت للشاشة',{icon:'plus',cls:'primary',on:function(){NATIVE.pin().then(function(ok){if(!ok) toast('اضغطي مطولًا على شاشة الجوال، ثم «الأدوات»، ثم «مخططي»')})}}))),root.lastElementChild); };
+    root.insertBefore(h('section',{class:'card'},h('h3',{class:'block-t'},'ودجت الشاشة'),h('p',{class:'sub'},'أضيفيه لشاشة جوالك عشان تشوفينه بدون فتح التطبيق.'),
+      h('div',{class:'row',style:'margin-top:10px'},btn('ودجت المهام',{icon:'plus',cls:'primary',on:function(){wPin('tasks')}}),NATIVE.api>=2?btn('ودجت الأفكار',{icon:'plus',cls:'primary',on:function(){wPin('ideas')}}):null)),root.lastElementChild); };
 }

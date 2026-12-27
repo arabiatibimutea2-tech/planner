@@ -26,12 +26,12 @@ public class PlannerPlugin extends Plugin {
 
     @PluginMethod
     public void widget(PluginCall call) {
-        try { Store.save(getContext(), call.getString("snap"), call.getString("icons")); TasksWidget.refresh(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+        try { Store.save(getContext(), call.getString("snap"), call.getString("icons")); TasksWidget.refresh(getContext()); IdeasWidget.refresh(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
     }
 
     @PluginMethod
     public void ops(PluginCall call) {
-        JSObject r = new JSObject(); r.put("ops", Store.ops(getContext()).toString()); r.put("go", go); go = "";
+        JSObject r = new JSObject(); r.put("ops", Store.ops(getContext()).toString()); r.put("go", go); go = ""; r.put("api", 2);
         r.put("placed", TasksWidget.ids(getContext()).length); call.resolve(r);
     }
 
@@ -43,7 +43,7 @@ public class PlannerPlugin extends Plugin {
     @PluginMethod
     public void pin(PluginCall call) {
         AppWidgetManager m = AppWidgetManager.getInstance(getContext()); boolean ok = m.isRequestPinAppWidgetSupported();
-        if (ok) ok = m.requestPinAppWidget(new ComponentName(getContext(), TasksWidget.class), null, null);
+        if (ok) ok = m.requestPinAppWidget(new ComponentName(getContext(), "ideas".equals(call.getString("kind")) ? IdeasWidget.class : TasksWidget.class), null, null);
         JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r);
     }
 

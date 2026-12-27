@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="n_green">#1F3A2F</color>
+    <color name="n_terracotta">#43251D</color>
+    <color name="n_magenta">#451A31</color>
+    <color name="n_violet">#2F2547</color>
+    <color name="n_teal">#17383D</color>
+    <color name="n_gold">#40330F</color>
+    <color name="n_orange">#47281A</color>
+    <color name="n_blue">#1B2E4D</color>
+    <color name="n_rose">#44202F</color>
+    <color name="n_olive">#2E3512</color>
+</resources>

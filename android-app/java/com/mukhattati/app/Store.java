@@ -69,6 +69,12 @@ final class Store {
     }
 
     private static void apply(JSONObject s, JSONObject op) throws Exception {
+        if ("idea".equals(op.getString("t"))) { // the newest idea stands first, as in the planner
+            JSONArray old = s.optJSONArray("ideas"), all = new JSONArray(); String id = op.getString("id");
+            all.put(new JSONObject().put("i", id).put("x", op.getString("x")).put("h", "gold"));
+            for (int i = 0; old != null && i < old.length(); i++) { if (old.getJSONObject(i).getString("i").equals(id)) return; all.put(old.getJSONObject(i)); }
+            s.put("ideas", all); return;
+        }
         JSONObject days = s.optJSONObject("days"); if (days == null) return;
         JSONObject day = days.optJSONObject(op.getString("day")); if (day == null) return;
         JSONArray ps = day.getJSONArray("p");
