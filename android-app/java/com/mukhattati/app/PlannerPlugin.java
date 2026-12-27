@@ -26,7 +26,7 @@ public class PlannerPlugin extends Plugin {
 
     @PluginMethod
     public void widget(PluginCall call) {
-        try { Store.save(getContext(), call.getString("snap"), call.getString("icons")); TasksWidget.refresh(getContext()); IdeasWidget.refresh(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+        try { Store.save(getContext(), call.getString("snap"), call.getString("icons")); TasksWidget.refresh(getContext()); SectionWidget.refresh(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
     }
 
     @PluginMethod
@@ -42,8 +42,8 @@ public class PlannerPlugin extends Plugin {
 
     @PluginMethod
     public void pin(PluginCall call) {
-        AppWidgetManager m = AppWidgetManager.getInstance(getContext()); boolean ok = m.isRequestPinAppWidgetSupported();
-        if (ok) ok = m.requestPinAppWidget(new ComponentName(getContext(), "ideas".equals(call.getString("kind")) ? IdeasWidget.class : TasksWidget.class), null, null);
+        AppWidgetManager m = AppWidgetManager.getInstance(getContext()); String kind = call.getString("kind", "todo"); boolean ok = m.isRequestPinAppWidgetSupported();
+        if (ok) ok = "todo".equals(kind) || "tasks".equals(kind) ? m.requestPinAppWidget(new ComponentName(getContext(), TasksWidget.class), null, null) : SectionWidget.pin(getContext(), m, kind);
         JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r);
     }
 

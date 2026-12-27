@@ -5,13 +5,14 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasks" />
         </receiver>
-        <receiver android:name=".IdeasWidget" android:exported="true" android:label="أفكاري">
+        <receiver android:name=".SectionWidget" android:exported="true" android:label="قسم من مخططي">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ideas" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_section" />
         </receiver>
-        <service android:name=".IdeasList" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <service android:name=".SectionList" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
         <service android:name=".WidgetList" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <activity android:name=".ChooseSection" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" android:taskAffinity="" android:excludeFromRecents="true" />
         <activity android:name=".QuickAdd" android:exported="false" android:label="مهمة جديدة" android:theme="@style/QuickAdd" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />

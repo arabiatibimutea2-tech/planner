@@ -9,11 +9,46 @@ function wPic(key,src){ // a small picture for the widget, made once
 }
 function wInk(it,o){ // a handwritten idea goes to the widget as a picture on white paper
   var b=o.ink&&BLOBS[o.ink]; if(!b||!b.strokes||!b.strokes.length) return '';
-  var key='ink:'+o.id+':'+b.strokes.length+':'+JSON.stringify(b.strokes[b.strokes.length-1]).length; it.c=key;
+  var key='ink:'+o.id+':'+b.strokes.length+':'+JSON.stringify(b.strokes[b.strokes.length-1]).length; it.k=key;
   if(wPics[key]===undefined) try{ var q=inkBox(b.strokes), k=Math.min(1.5,460/q.w,300/q.h), c=document.createElement('canvas'), x=c.getContext('2d');
     c.width=Math.ceil(q.w*k)+24; c.height=Math.ceil(q.h*k)+24; x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); drawStrokes(x,b.strokes,q.x-12/k,q.y-12/k,k,{a:'#1d2822',b:'#2f6b4f',c:'#b52468',d:'#2f5fa3'}); wPics[key]=c.toDataURL('image/png').split(',')[1]||''; }catch(e){wPics[key]='';}
   return key;
 }
+function wPlain(o){return (o&&o.text||'').trim()}
+/* What each section shows on the Home screen. n name, a/u the plus, z when empty, tick a tap finishes the row, keep finished rows stay, k the start of a new row's id. */
+function wSecs(face,used){
+  var t=today(), td=dkey(t), out={};
+  function row(i,x,s,hue,o,extra,ink){ var it={i:i,x:x,s:s||'',h:hue}; if(o||extra) face(it,o,extra); if(ink){var k=wInk(it,ink); if(k) used[k]=1;} return it; }
+  function hueOf(i){return HUE_CYCLE[i%HUE_CYCLE.length]}
+  function sec(id,o){ o.n=SEC_BY[id].label; o.r=o.r.filter(function(x){return x.x||x.k||x.c}).slice(0,60); out[id]=o; }
+  function stars(v){v=+v||0; return v?'★★★★★'.slice(0,v)+'☆☆☆☆☆'.slice(0,5-v):'';}
+  sec('ideas',{a:'فكرة جديدة',u:'اكتبي فكرتك…',z:'ما في أفكار بعد. اضغطي ＋ واكتبي أول فكرة.',k:'o:',r:S.ideas.map(function(o,i){return row('o:'+o.id,wPlain(o),'',hueOf(i),null,null,o)})});
+  sec('habits',{tick:1,keep:1,z:'ما في عادات اليوم',r:HABITS.filter(habitActiveToday).map(function(hb){var it=row('h:'+hb.id,hb.name,hb.goal,hb.hue,null,{key:hb.pic||'habit:'+hb.id,src:habitImg(hb)}); it.d=habitDoneOn(hb,td)?1:0; return it;})});
+  var live=S.goals.filter(function(g){return !g.done});
+  sec('board',{z:'ما في أهداف بعد',r:live.map(function(g){var q=goalProg(g); return row('g:'+g.id,g.title,n(q.pct)+'٪'+(q.t?' · '+n(q.d)+' من '+n(q.t)+' خطوات':''),g.hue,null,{key:g.pic||'goal:'+g.img,src:goalSrc(g)})})});
+  var steps=[]; live.forEach(function(g){ realSteps(g).filter(function(st){return st.kind!=='pub'&&(st.t||st.ink)&&(st.rep?stepOnDay(st,td)&&!stepDoneOn(st,td):!st.done)}).sort(function(a,b){return (a.d||'9')<(b.d||'9')?-1:1}).slice(0,6).forEach(function(st){
+    var d=!st.rep&&parseKey(st.d); steps.push(row('s:'+st.id,remLabel(st),'🎯 '+g.title+(d?' · '+fmtDate(d):''),g.hue,st)); }); });
+  sec('plan',{tick:1,z:'ما في خطوات باقية',r:steps});
+  var P=S.promise[dkey(weekStart(t))]||{};
+  sec('promise',{one:1,z:'ما كتبتِ وعد هذا الأسبوع. اضغطي هنا لكتابته.',r:wPlain(P)||P.ink?[row('w:',wPlain(P),'وعد هذا الأسبوع'+(P.kept==='yes'?' · وفيت ✓':''),'violet',null,null,{id:'promise',ink:P.ink})]:[]});
+  sec('shop',{tick:1,a:'شيء أريد شراءه',u:'ما الذي تريدين شراءه؟',z:'قائمة المشتريات فارغة',k:'b:',r:S.shop.filter(function(o){return !o.bought}).map(function(o,i){return row('b:'+o.id,wPlain(o),o.price?'السعر: '+ar(o.price):'',hueOf(i),o,null,o)})});
+  sec('learn',{tick:1,a:'شيء أريد تعلّمه',u:'ما الذي تريدين تعلّمه؟',z:'ما في أشياء باقية للتعلّم',k:'l:',r:S.learn.filter(function(o){return !o.done}).map(function(o,i){var g=goalById(o.goal); return row('l:'+o.id,wPlain(o),g?'🎯 '+g.title:'',hueOf(i+1),o,null,o)})});
+  sec('obstacles',{a:'عقاب جديد',u:'اكتبي العقاب…',z:'ما في عقابات',k:'o:',r:S.obstacles.filter(function(o){return !o.solved}).map(function(o,i){return row('o:'+o.id,wPlain(o),(o.why||'').trim(),hueOf(i+8),o,null,o)})});
+  sec('rewards',{a:'مكافأة جديدة',u:'اكتبي المكافأة…',z:'ما في مكافآت باقية',k:'o:',r:S.rewards.filter(function(o){return !o.got}).map(function(o,i){return row('o:'+o.id,wPlain(o),(o.when||'').trim(),hueOf(i+2),o,null,o)})});
+  sec('wins',{a:'إنجاز جديد',u:'ما الذي أنجزتِه؟',z:'سجّلي أول إنجاز من ＋',k:'o:',r:S.wins.slice().sort(function(a,b){return (a.at||'')<(b.at||'')?1:-1}).slice(0,15).map(function(o,i){var d=parseKey(o.at); return row('o:'+o.id,wPlain(o),d?fmtDate(d):'',hueOf(i+3),o,null,o)})});
+  sec('thoughts',{z:'الحقائق التي تكتبينها تظهر هنا',r:(Array.isArray(S.liesTruths)?S.liesTruths:[]).filter(function(o){return (o.truth||'').trim()}).map(function(o,i){return row('o:'+o.id,o.truth.trim(),(o.lie||'').trim()?'بدل: '+o.lie.trim():'',hueOf(i))})});
+  var ev=[], wk=Object.keys(S.review).sort().reverse().filter(function(k){return +S.review[k].rating})[0], mo=Object.keys(S.monthly).sort().reverse(), mr=mo.filter(function(k){return +S.monthly[k].rating})[0], nx=mo.filter(function(k){return (S.monthly[k].next||'').trim()})[0];
+  if(nx) ev.push(row('e:next',S.monthly[nx].next.trim(),'تركيزي بعد تقييم '+MONTHS[+nx.slice(5)-1],'teal'));
+  if(wk) ev.push(row('e:week',stars(S.review[wk].rating),'آخر تقييم أسبوع: '+fmtRange(parseKey(wk)),'magenta'));
+  if(mr) ev.push(row('e:month',stars(S.monthly[mr].rating),'تقييم '+MONTHS[+mr.slice(5)-1],'teal'));
+  lifeData().areas.forEach(function(a){var v=areaProg(a); if(v!=null) ev.push(row('e:'+a.id,a.name,n(v)+'٪ هذا الشهر',a.hue||'gold',{emo:a.emo}));});
+  sec('eval',{one:1,z:'ما في تقييم بعد',r:ev});
+  var pub=[]; if(S.pubcal&&S.pubcal.months) for(var i=0;i<14;i++) (function(d){ var day=dkey(d); if(!S.pubcal.months[day.slice(0,7)]) return; pcDay(day.slice(0,7),day).forEach(function(o){ if(o.x.done&&i) return;
+    var it=row('p:'+o.se.id,(o.se.name||'نشر')+(o.x.title?' · '+o.x.title:''),(i===0?'اليوم':i===1?'بكرة':WDAYS[d.getDay()]+' '+fmtDate(d))+(o.x.time?' · '+fmtTime(o.x.time):'')+(o.x.title?'':' · بدون عنوان'),o.se.hue||'rose',{emo:o.se.emo||'📺'}); it.day=day; it.d=o.x.done?1:0; pub.push(it); }); })(addDays(t,i));
+  sec('pubcal',{tick:1,z:'ما في نشر خلال الأسبوعين الجايين',r:pub});
+  return out;
+}
+var W_NEW={ideas:function(){return {ink:'',ico:'idea'}},shop:function(){return {ink:'',price:'',bought:false}},learn:function(){return {ink:'',done:false,d:'',tm:'',goal:''}},obstacles:function(){return {ink:'',why:'',whyInk:'',pic:'',fix:'',fixInk:'',goal:'',solved:false,d:'',tm:''}},rewards:function(){return {ink:'',when:'',got:false,pic:''}},wins:function(){return newWinDraft('goal')}};
 function wSnap(){
   refreshHabits(); var days={}, jobs=[], used={};
   function face(it,o,extra){ // the row's picture: its own, else its icon, else the goal's or the habit's
@@ -30,16 +65,17 @@ function wSnap(){
       var ord=ordersMap()[day+'|'+pk]||[]; if(ord.length) L=L.map(function(x,k){var q=ord.indexOf(x.i); return {x:x,q:q<0?1e6+k:q}}).sort(function(a,b){return a.q-b.q}).map(function(o){return o.x});
       var w=L.filter(function(x){return x.i==='h:wake'})[0]; if(w) L=[w].concat(L.filter(function(x){return x!==w}));
       return {k:pk,n:p[1],i:L}; })}; })(addDays(today(),i)); }
-  var ideas=S.ideas.map(function(o,i){ var it={i:o.id,x:(o.text||'').trim(),h:HUE_CYCLE[i%HUE_CYCLE.length]}, k=wInk(it,o); if(k) used[k]=1; return it; }).filter(function(it){return it.x||it.c}).slice(0,60);
-  return Promise.all(jobs).then(function(){ var ic={}; Object.keys(used).forEach(function(k){if(wPics[k]) ic[k]=wPics[k]}); return {snap:JSON.stringify({v:1,days:days,ideas:ideas}),icons:JSON.stringify(ic)}; });
+  var secs=wSecs(face,used);
+  return Promise.all(jobs).then(function(){ var ic={}; Object.keys(used).forEach(function(k){if(wPics[k]) ic[k]=wPics[k]}); return {snap:JSON.stringify({v:1,days:days,secs:secs}),icons:JSON.stringify(ic)}; });
 }
 function wOne(op){ // same path as the tick inside the planner, so habits, goals, publishing and rewards stay in step
-  if(op.t==='idea'){ if(S.ideas.some(function(o){return o.id===op.id})) return false; S.ideas.unshift({id:op.id,text:op.x,ink:'',ico:'idea',at:op.at||dkey(today())}); touch('ideas'); return true; }
+  if(op.t==='new'){ var mk=W_NEW[op.sec]; if(!mk||S[op.sec].some(function(o){return o.id===op.id})) return false; var nw=mk(); nw.id=op.id; nw.text=op.x; nw.at=op.day; if(op.sec==='shop'){var se=autoEmo(op.x); if(se) nw.emo=se;} S[op.sec].unshift(nw); touch(op.sec); return true; }
   var day=op.day, dq=parseKey(day); if(!dq) return false;
   if(op.t==='add'){ var id=op.id, have=PERIODS.some(function(p){return todoList(day,p[0]).some(function(t){return t.id===id})}); if(have||!validPk(op.pk)) return false;
     var nt={id:id,text:op.x,ink:'',done:false}, ae=autoEmo(op.x); if(ae) nt.emo=ae; todoList(day,op.pk,true).push(nt); touch('todo'); return true; }
   var k=op.i.slice(0,1), id2=op.i.slice(2), v=!!op.v, hit=false;
-  if(k==='h'){ var hb=HABITS.filter(function(x){return x.id===id2})[0]; if(hb&&habitDoneOn(hb,day)!==v){toggleHabit(id2,dq.getFullYear(),dq.getMonth(),dq.getDate()); hit=true; if(v) rpEarned(hb);} }
+  if(k==='b'||k==='l'){ var ls=k==='b'?'shop':'learn', f=k==='b'?'bought':'done'; S[ls].forEach(function(o){ if(o.id===id2&&!!o[f]!==v){o[f]=v; touch(ls); if(k==='l') learnSyncSteps(o); hit=true;} }); }
+  else if(k==='h'){ var hb=HABITS.filter(function(x){return x.id===id2})[0]; if(hb&&habitDoneOn(hb,day)!==v){toggleHabit(id2,dq.getFullYear(),dq.getMonth(),dq.getDate()); hit=true; if(v) rpEarned(hb);} }
   else if(k==='s') S.goals.some(function(g){ return (g.steps||[]).some(function(st){ if(st.id!==id2) return false; if(stepDoneOn(st,day)!==v){toggleStepOn(g,st,day); hit=true;} return true; }); });
   else if(k==='p'){ if(pcDay(day.slice(0,7),day).some(function(o){return o.se.id===id2&&!!o.x.done!==v})){pcItem(day.slice(0,7),day,id2).done=v; touch('pubcal'); hit=true;} }
   else PERIODS.some(function(p){ return todoList(day,p[0]).some(function(t){ if(t.id!==id2) return false; if(taskDone(t,day)!==v){ if(t.link&&t.link.t==='habit') toggleHabit(t.link.id,dq.getFullYear(),dq.getMonth(),dq.getDate()); else {t.done=v; touch('todo');} hit=true; if(v) rpEarned(t); } return true; }); });
@@ -47,17 +83,19 @@ function wOne(op){ // same path as the tick inside the planner, so habits, goals
 }
 function wApply(ops,go2){
   refreshHabits(); var ch=ops.map(wOne).some(Boolean);
-  if(/^ideas/.test(go2||'')&&!isEditing()){ if(ui.cur!=='ideas') go('ideas'); else rerender();
-    var one=go2.slice(6), el=/^[\w-]+$/.test(one)&&document.querySelector('#view [data-id="'+one+'"]');
+  var to=/^sec:(\w+)(?::(\w):?([\w-]*))?$/.exec(go2||'');
+  if(to&&SEC_BY[to[1]]&&!isEditing()){ var sc=to[1], one=to[3]||''; if(to[2]==='g'&&goalById(one)){ui.goal=one; sc='plan'; one='';} if(sc==='promise') ui.week=weekStart(today());
+    if(ui.cur!==sc) go(sc); else rerender();
+    var el=one&&document.querySelector('#view [data-id="'+one+'"]');
     if(el) setTimeout(function(){el.scrollIntoView({block:'center'}); el.style.outline='3px solid var(--c)'; el.style.outlineOffset='3px'; setTimeout(function(){el.style.outline='';},1800);},60); }
   else if(go2==='todo'&&!isEditing()){ ui.todoDay=dkey(today()); if(ui.cur!=='todo') go('todo'); else {rerender(); window.scrollTo(0,0);} } else if(ch&&!isEditing()) rerender();
   if(ops.length) saveLocal(); // at once, not after the usual pause
 }
 if(NATIVE.on){
   NATIVE.widget({snap:wSnap,apply:wApply,ready:function(){return store.mode==='local'},editing:isEditing,toast:toast});
-  var wPin=function(kind){NATIVE.pin(kind).then(function(ok){if(!ok) toast('اضغطي مطولًا على شاشة الجوال، ثم «الأدوات»، ثم «مخططي»')})};
-  var wIdeas=VIEWS.ideas; VIEWS.ideas=function(root,meta){ wIdeas(root,meta); if(NATIVE.api>=2) root.append(h('div',{class:'row',style:'justify-content:center;margin-top:26px'},btn('إضافة ودجت الأفكار للشاشة',{icon:'plus',cls:'ghost',on:function(){wPin('ideas')}}))); };
-  var wHome=VIEWS.home; VIEWS.home=function(root,meta){ wHome(root,meta);
-    root.insertBefore(h('section',{class:'card'},h('h3',{class:'block-t'},'ودجت الشاشة'),h('p',{class:'sub'},'أضيفيه لشاشة جوالك عشان تشوفينه بدون فتح التطبيق.'),
-      h('div',{class:'row',style:'margin-top:10px'},btn('ودجت المهام',{icon:'plus',cls:'primary',on:function(){wPin('tasks')}}),NATIVE.api>=2?btn('ودجت الأفكار',{icon:'plus',cls:'primary',on:function(){wPin('ideas')}}):null)),root.lastElementChild); };
+  var wPin=function(kind){NATIVE.push(); NATIVE.pin(kind).then(function(ok){if(!ok) toast('اضغطي مطولًا على شاشة الجوال، ثم «الأدوات»، ثم «مخططي»')})};
+  SECS.forEach(function(sc){ if(sc.id==='home') return; var was=VIEWS[sc.id]; // each section carries its own button
+    VIEWS[sc.id]=function(root,meta){ was(root,meta); if(meta&&meta.embed||(sc.id!=='todo'&&NATIVE.api<2)) return;
+      var b=h('div',{class:'row',style:'justify-content:center'},h('button',{type:'button',class:'btn small ghost wpin',onclick:function(){wPin(sc.id)}},ic('plus'),h('span',{},'إضافة هذا القسم لشاشة الجوال')));
+      if(sc.id==='todo'){b.style.marginTop='18px'; root.append(b);} else root.insertBefore(b,root.children[1]||null); }; });
 }

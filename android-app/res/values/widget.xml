@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_about">مهام اليوم وعاداتك وخطوات أهدافك. اضغطي المهمة لتشطيبها.</string>
-    <string name="ideas_about">أفكارك على الشاشة. اضغطي الفكرة لفتحها، و＋ لإضافة فكرة.</string>
+    <string name="section_about">أي قسم من مخططي على الشاشة: الأفكار، المشتريات، الأهداف وغيرها.</string>
     <color name="w_bg">#FAFCF9</color><color name="w_ink">#1D2822</color><color name="w_muted">#566559</color>
     <color name="w_accent">#2F6B4F</color><color name="w_on">#FFFFFF</color><color name="w_line">#D6DED6</color><color name="w_soft">#E7EDE6</color>
     <style name="QuickAdd" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">

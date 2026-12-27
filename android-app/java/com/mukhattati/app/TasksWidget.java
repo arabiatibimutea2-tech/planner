@@ -67,7 +67,7 @@ public class TasksWidget extends AppWidgetProvider {
             String item = in.getStringExtra("i"), day = in.getStringExtra("day"); if (item == null || day == null) return;
             try { Store.add(c, new JSONObject().put("t", "set").put("day", day).put("i", item).put("v", in.getIntExtra("v", 1))); } catch (Exception e) { return; }
             Store.last(c, day, in.getIntExtra("v", 1) == 1 ? item : "");
-            refresh(c); PlannerPlugin.ping(); return;
+            refresh(c); SectionWidget.refresh(c); PlannerPlugin.ping(); return;
         }
         super.onReceive(c, in);
     }

@@ -7,6 +7,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.Calendar;
+import java.util.Iterator;
 import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -69,27 +70,38 @@ final class Store {
     }
 
     private static void apply(JSONObject s, JSONObject op) throws Exception {
-        if ("idea".equals(op.getString("t"))) { // the newest idea stands first, as in the planner
-            JSONArray old = s.optJSONArray("ideas"), all = new JSONArray(); String id = op.getString("id");
-            all.put(new JSONObject().put("i", id).put("x", op.getString("x")).put("h", "gold"));
-            for (int i = 0; old != null && i < old.length(); i++) { if (old.getJSONObject(i).getString("i").equals(id)) return; all.put(old.getJSONObject(i)); }
-            s.put("ideas", all); return;
+        String t = op.getString("t"), on = op.getString("day"); JSONObject days = s.optJSONObject("days"), secs = s.optJSONObject("secs"), day = days == null ? null : days.optJSONObject(on);
+        if ("new".equals(t)) { // the newest entry stands first, as in the planner
+            JSONObject sec = secs == null ? null : secs.optJSONObject(op.getString("sec")); if (sec == null) return;
+            JSONArray old = sec.getJSONArray("r"), all = new JSONArray(); String id = op.getString("id");
+            all.put(new JSONObject().put("i", sec.optString("k") + id).put("x", op.getString("x")).put("h", "gold"));
+            for (int i = 0; i < old.length(); i++) { if (old.getJSONObject(i).getString("i").endsWith(id)) return; all.put(old.getJSONObject(i)); }
+            sec.put("r", all); return;
         }
-        JSONObject days = s.optJSONObject("days"); if (days == null) return;
-        JSONObject day = days.optJSONObject(op.getString("day")); if (day == null) return;
-        JSONArray ps = day.getJSONArray("p");
+        JSONArray ps = day == null ? new JSONArray() : day.getJSONArray("p");
         for (int i = 0; i < ps.length(); i++) {
             JSONObject p = ps.getJSONObject(i); JSONArray items = p.getJSONArray("i");
-            if ("add".equals(op.getString("t"))) {
+            if ("add".equals(t)) {
                 if (!p.getString("k").equals(op.getString("pk"))) continue;
                 String id = "t:" + op.getString("id"); boolean have = false;
                 for (int j = 0; j < items.length(); j++) if (items.getJSONObject(j).getString("i").equals(id)) have = true;
                 if (!have) items.put(new JSONObject().put("i", id).put("x", op.getString("x")).put("d", 0));
-            } else {
-                for (int j = 0; j < items.length(); j++) if (items.getJSONObject(j).getString("i").equals(op.getString("i"))) items.getJSONObject(j).put("d", op.getInt("v"));
-            }
+            } else mark(items, op, on);
         }
+        if ("set".equals(t) && secs != null) for (Iterator<String> k = secs.keys(); k.hasNext(); ) mark(secs.getJSONObject(k.next()).getJSONArray("r"), op, on);
     }
+
+    private static void mark(JSONArray rows, JSONObject op, String day) throws Exception {
+        for (int j = 0; j < rows.length(); j++) { JSONObject r = rows.getJSONObject(j); if (r.getString("i").equals(op.getString("i")) && day.equals(r.optString("day", day))) r.put("d", op.getInt("v")); }
+    }
+
+    /** Which section a placed widget shows. */
+    static String section(Context c, int id) { return c.getSharedPreferences("sections", 0).getString("w" + id, ""); }
+    static void section(Context c, int id, String sec) { c.getSharedPreferences("sections", 0).edit().putString("w" + id, sec).commit(); }
+
+    /** The row finished last in a section's widget today, so that one tap can bring it back. */
+    static synchronized void lastRow(Context c, String sec, JSONObject row) { try { write(c, "last-" + sec + ".json", row == null ? "{}" : new JSONObject().put("on", today()).put("row", row).toString()); } catch (Exception e) { /* only the undo row is lost */ } }
+    static synchronized JSONObject lastRow(Context c, String sec) { try { JSONObject o = new JSONObject(read(c, "last-" + sec + ".json")); return today().equals(o.getString("on")) ? o.getJSONObject("row") : null; } catch (Exception e) { return null; } }
 
     static String today() {
         Calendar d = Calendar.getInstance();

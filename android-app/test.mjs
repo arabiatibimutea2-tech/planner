@@ -25,7 +25,7 @@ const T = { id: 'tst1', text: 'TESTTASK قراءة', done: false, rm: at.tm, rl:
 const sample = { fajr: [T], dhuhr: [{ ...T, id: 'tst2', text: 'TESTDEL', rm: '' }, { ...T, id: 'tst3', text: 'غسل الملابس', rm: '', emo: 'svg:wash' }], asr: [{ ...T, id: 'tst4', text: 'TICKME تصوير الحلقة', rm: '', emo: '🎬' }, { ...T, id: 'tst5', text: 'شراء الخضار والفواكه من السوق قبل المغرب وترتيبها في الثلاجة', rm: '', emo: '🛒' }], maghrib: [{ ...T, id: 'tst6', text: 'مراجعة النص', rm: '', done: true }], isha: [] };
 const goal = { id: 'gt', title: 'هدف تجريبي', hue: 'blue', img: '', freq: '', due: '', why: '', note: '', noteInk: '', done: false, subs: [], steps: [{ id: 'gs1', t: 'GOALSTEP خطوة', done: false, ink: '', d: at.day, tm: '', pk: 'asr' }, { id: 'gs2', t: 'خطوة ثانية', done: false, ink: '', d: '', tm: '' }] };
 await p.evaluate(() => { location.hash = 'home'; }); await wait(1500);
-await p.locator('input[aria-label="اختيار ملف النسخة الاحتياطية"]').setInputFiles({ name: 'planner-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'planner', v: 1, S: { todo: { [at.day]: sample }, goals: [goal], ideas: [{ id: 'id1', text: 'IDEAONE كورس في اليوتيوب لتعليم القراءة بالبطاقات', ink: '', ico: 'idea', at: at.day }, { id: 'id2', text: '', ink: 'inkA', ico: 'idea', at: at.day }, { id: 'id3', text: 'مسابقة صغيرة للأطفال آخر كل أسبوع مع هدية بسيطة', ink: '', ico: 'idea', at: at.day }, ...[4, 5, 6, 7, 8].map(k => ({ id: 'id' + k, text: 'فكرة رقم ' + k, ink: '', ico: 'idea', at: at.day }))] }, B: { inkA: { strokes: [{ c: 'a', p: [100, 100, 6, 200, 160, 6, 300, 90, 6, 420, 170, 6, 560, 100, 6] }, { c: 'a', p: [120, 220, 6, 520, 230, 6] }] } } })) });
+await p.locator('input[aria-label="اختيار ملف النسخة الاحتياطية"]').setInputFiles({ name: 'planner-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'planner', v: 1, S: { todo: { [at.day]: sample }, goals: [goal], ideas: [{ id: 'id1', text: 'IDEAONE كورس في اليوتيوب لتعليم القراءة بالبطاقات', ink: '', ico: 'idea', at: at.day }, { id: 'id2', text: '', ink: 'inkA', ico: 'idea', at: at.day }, { id: 'id3', text: 'مسابقة صغيرة للأطفال آخر كل أسبوع مع هدية بسيطة', ink: '', ico: 'idea', at: at.day }, ...[4, 5, 6, 7, 8].map(k => ({ id: 'id' + k, text: 'فكرة رقم ' + k, ink: '', ico: 'idea', at: at.day }))], shop: [{ id: 'sh1', text: 'SHOPONE حليب', ink: '', price: '2', bought: false, emo: '🥛' }, { id: 'sh2', text: 'SHOPTWO دفتر رسم', ink: '', price: '', bought: false }] }, B: { inkA: { strokes: [{ c: 'a', p: [100, 100, 6, 200, 160, 6, 300, 90, 6, 420, 170, 6, 560, 100, 6] }, { c: 'a', p: [120, 220, 6, 520, 230, 6] }] } } })) });
 await wait(3000); shot('2-restored');
 await p.evaluate(() => { location.hash = 'todo'; }); await wait(2500); shot('3-tasks');
 const vals = () => p.evaluate(() => [...document.querySelectorAll('#view textarea,#view input')].map(x => x.value).join('|') + document.querySelector('#view').textContent);
@@ -47,8 +47,8 @@ const kill = async () => { adb('shell input keyevent 3'); await wait(2000); adb(
 const docs = adb('shell "ls -R /sdcard/Documents"'); ok('backup file in Documents', /planner-backup-.*json/.test(docs), docs);
 adb('shell input keyevent 4'); await wait(1500);
 ok('page gives the widget its rows', /TICKME/.test(file('snap.json')) && /GOALSTEP/.test(file('snap.json')) && /svg:wash/.test(file('icons.json')));
-await p.evaluate(() => { location.hash = 'home'; }); await wait(1500); shot('w0-button');
-await p.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.textContent.includes('ودجت المهام')).click(); }); await wait(3500); shot('w1-pin');
+const pin = async sec => { await p.evaluate(q => { location.hash = q; }, sec); await wait(1500); await p.evaluate(() => { document.querySelector('.wpin').click(); }); await wait(3500); };
+await pin('todo'); shot('w1-pin');
 ok('system offers the widget', await tapOn(/text="Add to home screen"|text="Add automatically"|text="Add"/i, 4000));
 adb('shell input keyevent 3'); await wait(4000); shot('w2-home');
 let x = ui(); if (!/TICKME/.test(x)) { adb('shell input swipe 900 1200 150 1200 200'); await wait(3000); x = ui(); shot('w2b-page2'); }
@@ -72,18 +72,22 @@ const st = await p.evaluate(() => [...document.querySelectorAll('.trw')].map(w =
 ok('finished rows are hidden in the planner', await p.evaluate(() => [...document.querySelectorAll('.trw')].filter(w => w.querySelector('.mrow').classList.contains('done')).every(w => !w.offsetParent)));
 ok('planner took the ticks', ['t:tst4', 's:gs1'].every(k => st.some(q => q.k === k && q.on === 'true')), JSON.stringify(st)); ok('planner took the new task', /QUICKONE/.test(await vals()));
 await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]').length === 0);
-// ---- ودجت الأفكار ----
-ok('page gives the widget the ideas', /IDEAONE/.test(file('snap.json')) && /ink:id2/.test(file('icons.json')));
-await p.evaluate(() => { location.hash = 'ideas'; }); await wait(1500); shot('i0-section');
-await p.evaluate(() => { [...document.querySelectorAll('button')].find(b => b.textContent.includes('ودجت الأفكار')).click(); }); await wait(3500); shot('i1-pin');
-ok('system offers the ideas widget', await tapOn(/text="Add to home screen"/i, 4000)); adb('shell input keyevent 3'); await wait(4000);
-const showIdeas = async () => { for (const to of [null, [900, 150], [900, 150], [150, 900], [150, 900]]) { if (to) { adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } if (/IDEAONE/.test(ui())) return true; } return false; };
-ok('ideas on the home screen', await showIdeas()); shot('i2-home'); await kill(); await showIdeas();
-ok('plus opens the idea sheet', await tapOn(/content-desc="فكرة جديدة"/, 4000)); shot('i3-quick');
-adb('shell input text IDEATWO'); await wait(1000); await tapOn(/resource-id="[^"]*q_save"/, 3500); ok('new idea in the widget', /text="IDEATWO"/.test(ui())); shot('i4-added');
-adb('shell cmd uimode night yes'); await wait(3500); await showIdeas(); shot('i5-night'); adb('shell cmd uimode night no'); await wait(2000); await showIdeas();
-ok('tap an idea opens it', await tapOn(/text="IDEAONE/, 9000)); p = await open(); shot('i6-opened');
+// ---- ودجت لأي قسم ----
+ok('page gives the widget its sections', /IDEAONE/.test(file('snap.json')) && /SHOPONE/.test(file('snap.json')) && /ink:id2/.test(file('icons.json')));
+const has = ['habits', 'board', 'plan', 'promise', 'eval', 'ideas', 'thoughts', 'learn', 'shop', 'obstacles', 'wins', 'rewards', 'pubcal', 'todo'], miss = [];
+for (const q of has) { await p.evaluate(x => { location.hash = x; }, q); await wait(500); if (await p.evaluate(() => document.querySelectorAll('.wpin').length) !== 1) miss.push(q); } ok('a button in every section', !miss.length, miss.join());
+await pin('ideas'); shot('i0-section'); ok('system offers the ideas widget', await tapOn(/text="Add to home screen"/i, 4000));
+await pin('shop'); shot('i1-pin'); ok('system offers the shopping widget', await tapOn(/text="Add to home screen"/i, 4000)); adb('shell input keyevent 3'); await wait(4000);
+const show = async re => { for (const to of [null, [900, 150], [900, 150], [900, 150], [150, 900], [150, 900], [150, 900]]) { if (to) { adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } if (re.test(ui())) return true; } return false; };
+ok('shopping on the home screen', await show(/SHOPONE/)); shot('i2-shop'); ok('ideas on the home screen', await show(/IDEAONE/)); shot('i3-ideas'); await kill(); await show(/IDEAONE/);
+ok('plus opens the idea sheet', await tapOn(/content-desc="فكرة جديدة"/, 4000)); shot('i4-quick');
+adb('shell input text IDEATWO'); await wait(1000); await tapOn(/resource-id="[^"]*q_save"/, 3500); ok('new idea in the widget', /text="IDEATWO"/.test(ui())); shot('i5-added');
+await show(/SHOPONE/); ok('buying a thing takes it off', await tapOn(/text="SHOPONE/) && !/text="SHOPONE/.test(ui()) && /تراجع عن/.test(ui())); shot('i6-bought');
+ok('undo', await tapOn(/تراجع عن/) && /text="SHOPONE/.test(ui())); await tapOn(/text="SHOPONE/);
+adb('shell cmd uimode night yes'); await wait(3500); await show(/IDEAONE/); shot('i7-night'); adb('shell cmd uimode night no'); await wait(2000); await show(/IDEAONE/);
+ok('tap an idea opens it', await tapOn(/text="IDEAONE/, 9000)); p = await open(); shot('i8-opened');
 ok('planner is on the ideas, with the new one first', await p.evaluate(() => location.hash === '#ideas' && document.querySelector('.snote textarea').value === 'IDEATWO'), await p.evaluate(() => location.hash));
+await p.evaluate(() => { location.hash = 'shop'; }); await wait(1500); ok('planner took the purchase', await p.evaluate(() => document.querySelector('[data-id="sh1"]').classList.contains('isdone') && !document.querySelector('[data-id="sh2"]').classList.contains('isdone')));
 await p.evaluate(() => { location.hash = 'todo'; }); await wait(1500);
 // ---- التحديث التلقائي ----
 const up = await p.evaluate(() => Capacitor.Plugins.Planner.update({ channel: 'test' })); ok('newer page downloaded', up.ready === true, JSON.stringify(up));
