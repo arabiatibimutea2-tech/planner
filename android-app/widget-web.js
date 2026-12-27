@@ -93,9 +93,10 @@ function wApply(ops,go2){
 }
 if(NATIVE.on){
   NATIVE.widget({snap:wSnap,apply:wApply,ready:function(){return store.mode==='local'},editing:isEditing,toast:toast});
+  document.head.append(h('style',{},'.sec-head{position:relative}.sec-head .sec-txt{padding-inline:76px;text-align:center}.wpin{border:1px solid var(--line,#d6ded6);background:none;color:var(--muted);font:inherit;font-size:12px;line-height:1;border-radius:14px;padding:7px 9px;cursor:pointer}.sec-head .wpin{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%)}'));
   var wPin=function(kind){NATIVE.push(); NATIVE.pin(kind).then(function(ok){if(!ok) toast('اضغطي مطولًا على شاشة الجوال، ثم «الأدوات»، ثم «مخططي»')})};
   SECS.forEach(function(sc){ if(sc.id==='home') return; var was=VIEWS[sc.id]; // each section carries its own button
     VIEWS[sc.id]=function(root,meta){ was(root,meta); if(meta&&meta.embed||(sc.id!=='todo'&&NATIVE.api<2)) return;
-      var b=h('div',{class:'row',style:'justify-content:center'},h('button',{type:'button',class:'btn small ghost wpin',onclick:function(){wPin(sc.id)}},ic('plus'),h('span',{},'إضافة هذا القسم لشاشة الجوال')));
-      if(sc.id==='todo'){b.style.marginTop='18px'; root.append(b);} else root.insertBefore(b,root.children[1]||null); }; });
+      var b=h('button',{type:'button',class:'wpin','aria-label':'إضافة هذا القسم لشاشة الجوال',title:'إضافة هذا القسم لشاشة الجوال',onclick:function(){wPin(sc.id)}},'＋ للشاشة'), hd=root.querySelector('.sec-head');
+      if(hd&&sc.id!=='todo') hd.append(b); else root.append(h('div',{style:'text-align:center'},b)); }; });
 }
