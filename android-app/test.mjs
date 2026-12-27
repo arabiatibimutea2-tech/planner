@@ -4,7 +4,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 const PKG = 'com.mukhattati.planner', adb = c => execSync('adb ' + c, { encoding: 'utf8', maxBuffer: 5e7 }), wait = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync('shots', { recursive: true });
-process.on('uncaughtException', e => { console.log('STOPPED', e.message); try { console.log(execSync("adb logcat -d -t 4000 | grep -E 'FATAL|AndroidRuntime|libc  |DEBUG  |crash|lowmemory|lmkd|ActivityManager: (Kill|Process)|chromium|died|OutOfMemory' | tail -80", { encoding: 'utf8' })); } catch {} process.exit(1); });
+process.on('uncaughtException', e => { console.log('STOPPED', e.message); try { console.log(execSync("adb logcat -d -t 4000 | grep -E 'FATAL|AndroidRuntime|libc  |DEBUG  |crash|lowmemory|lmkd|ActivityManager: (Kill|Process)|chromium|died|OutOfMemory' | tail -80", { encoding: 'utf8', timeout: 20000 })); } catch {} process.exit(1); });
 let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'PASS ' : 'FAIL ') + n, x); if (!v) bad++; };
 const shot = n => { adb(`shell screencap -p /sdcard/s.png`); adb(`pull /sdcard/s.png shots/${n}.png`); };
 adb('install -r mukhattati.apk');
@@ -76,7 +76,10 @@ await wait(1500); ok('nothing left waiting', JSON.parse(file('ops.json') || '[]'
 // ---- ودجت لأي قسم ----
 ok('page gives the widget its sections', /IDEAONE/.test(file('snap.json')) && /SHOPONE/.test(file('snap.json')) && /ink:id2/.test(file('icons.json')));
 const has = ['habits', 'board', 'plan', 'promise', 'eval', 'ideas', 'thoughts', 'learn', 'shop', 'obstacles', 'wins', 'rewards', 'pubcal', 'todo'], miss = [];
-for (const q of has) { console.log('section', q); await p.evaluate(x => { location.hash = x; }, q); await wait(500); if (await p.evaluate(() => document.querySelectorAll('.wpin').length) !== 1) miss.push(q); } ok('a button in every section', !miss.length, miss.join());
+// the emulator has no real graphics chip and dies while painting the big goal map, so the sections are checked unpainted
+await p.evaluate(() => { document.querySelector('#view').style.display = 'none'; });
+for (const q of has) { await p.evaluate(x => { location.hash = x; }, q); await wait(500); if (await p.evaluate(() => document.querySelectorAll('.wpin').length) !== 1) miss.push(q); } ok('a button in every section', !miss.length, miss.join());
+await p.evaluate(() => { location.hash = 'ideas'; }); await wait(800); await p.evaluate(() => { document.querySelector('#view').style.display = ''; }); await wait(800);
 await pin('ideas'); shot('i0-section'); ok('system offers the ideas widget', await tapOn(/text="Add to home screen"/i, 4000));
 await pin('shop'); shot('i1-pin'); ok('system offers the shopping widget', await tapOn(/text="Add to home screen"/i, 4000)); adb('shell input keyevent 3'); await wait(4000);
 const show = async re => { for (const to of [null, [900, 150], [900, 150], [900, 150], [150, 900], [150, 900], [150, 900]]) { if (to) { adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } if (re.test(ui())) return true; } return false; };
