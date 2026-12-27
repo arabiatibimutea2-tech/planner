@@ -66,6 +66,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          ram-size: 4096M
           disable-animations: true
           working-directory: android-app
           script: timeout 1500 node test.mjs 2>&1 | tee shots.log; mkdir -p shots; cp shots.log shots/log.txt; grep -q 'ALL PASS' shots.log

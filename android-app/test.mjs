@@ -7,6 +7,7 @@ fs.mkdirSync('shots', { recursive: true });
 process.on('uncaughtException', e => { console.log('STOPPED', e.message); try { console.log(execSync("adb logcat -d -t 4000 | grep -E 'FATAL|AndroidRuntime|libc  |DEBUG  |crash|lowmemory|lmkd|ActivityManager: (Kill|Process)|chromium|died|OutOfMemory' | tail -80", { encoding: 'utf8', timeout: 20000 })); } catch {} process.exit(1); });
 let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'PASS ' : 'FAIL ') + n, x); if (!v) bad++; };
 const shot = n => { adb(`shell screencap -p /sdcard/s.png`); adb(`pull /sdcard/s.png shots/${n}.png`); };
+for (const g of ['com.google.android.gms', 'com.android.vending']) try { adb(`shell pm disable-user --user 0 ${g}`); } catch {} // it restarts itself for updates and takes other apps down with it
 adb('install -r mukhattati.apk');
 adb(`shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
 const [dev] = await _android.devices(); dev.setDefaultTimeout(60000);
