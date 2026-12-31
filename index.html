@@ -4518,7 +4518,7 @@ function pcDay(mk,day){ var P=pcData(), M=pcMonth(mk), d=parseKey(day), wd=d.get
   P.series.forEach(function(se){ var x=it[se.id]||{}; var ruled=Array.isArray(se.wd)?((se.wd.indexOf(wd)>=0&&day>=(se.from||''))||!!x.done):(M.rules[se.id]||[]).indexOf(wd)>=0; if((ruled&&!x.off)||x.add) out.push({se:se,x:x,ruled:ruled}); }); return out; }
 function pcItem(mk,day,sid){ var M=pcMonth(mk); if(!M.items[day]) M.items[day]={}; if(!M.items[day][sid]) M.items[day][sid]={}; return M.items[day][sid]; }
 /* several calendars share one store: a series without «cal» belongs to the first one, «النشر» */
-var PC_NEW=[['pub','📢','النشر','سلاسل وحلقات وأيام نشرها'],['gen','📚','الدراسة','حصص ودورات'],['gen','🎨','الورش','مواعيد الورش وتجهيزها'],['gen','🗓️','المواعيد','مواعيد وزيارات'],['gen','🎉','المناسبات','أعياد ومناسبات العائلة'],['gen','✏️','','تقويم باسم من عندي']];
+var PC_NEW=[['pub','📢','النشر','سلاسل وحلقات وأيام نشرها'],['gen','📚','الدراسة','حصص ودورات'],['gen','🗓️','المواعيد','مواعيد وزيارات'],['gen','🎉','المناسبات','أعياد ومناسبات العائلة'],['gen','✏️','','تقويم باسم من عندي']];
 function pcCals(){var P=pcData(); if(!Array.isArray(P.cals)) P.cals=[{id:'pub',type:'pub',name:'النشر',emo:'📢'}]; return P.cals}
 function pcCalOf(se){var id=se.cal||'pub'; return pcCals().filter(function(c){return c.id===id})[0]||{id:id,type:'pub',name:'النشر',emo:'📢'}}
 function pcIsPub(se){return pcCalOf(se).type==='pub'}
