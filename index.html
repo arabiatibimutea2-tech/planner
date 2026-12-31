@@ -780,6 +780,7 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .tmap .tbr.done .tbp::after{content:"✓"; position:absolute; bottom:-2px; inset-inline-end:-2px; width:20px; height:20px; border-radius:50%; background:#4b7a3a; color:#fff; font-size:12px; display:grid; place-items:center}
 .tmap .tbr .tdl{color:#8a3a1e; font-weight:600; font-size:11.5px}
 .tmap .tback{position:absolute; top:14px; inset-inline-start:12px; z-index:5; min-height:36px; padding:0 12px; border-radius:99px; border:1.5px solid #7a4f1c; background:#fff8e1; color:#5a3a12; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer}
+.tmap .tprev{top:58px; width:98px; padding:6px; border-radius:14px; line-height:1.4; text-align:center; background:#7a4f1c; color:#fff} .tmap .tprev span{display:block; font-weight:500; font-size:12px} .tmap .tprev b{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12px}
 .tmap .tstart.feet{width:56px; height:56px; background:#fff6dc; border:2.5px solid #7a4f1c; display:grid; place-items:center; font-size:26px}
 @keyframes tbrin{from{opacity:0; transform:translate(-50%,-14px)}}
 @media (prefers-reduced-motion:reduce){.tmap .tbr{animation:none}}
@@ -3491,8 +3492,25 @@ VIEWS.plan=function(root,meta){
     floatAt((a.y+b.y)/2+18,[h('b',{class:'tft'},'ماذا تضيفين هنا؟'),h('div',{class:'popts'},
       opt('👣','خطوة',function(){addAt(i)}),
       opt('🎁','مكافأة',function(){addRewAt(i)}),
-      opt('📚','شيء أتعلمه',function(){closeFloat(); openLearn(posOf(i))})),
+      opt('📚','شيء أتعلمه',function(){closeFloat(); openLearn(posOf(i))}),
+      opt('🎯','هدف فرعي',function(){addSubAt(i)})),
       h('div',{class:'row'},btn('إلغاء',{cls:'ghost small',on:closeFloat}))]);
+  }
+  function addSubAt(i){ /* a new branch beside the others; the steps of this path are not touched */
+    var a=mapPts[i], b=mapPts[i+1], from=trackOf(), src='', emo='', pv=h('div',{class:'subpv'});
+    function paint(){pv.replaceChildren(emo?h('span',{class:'emopv'},emoNode(emo)):'',src?h('img',{src:src,alt:''}):'',emo||src?btn('إزالة',{cls:'small ghost',on:function(){emo=''; src=''; paint();}}):''); if((emo||src)&&floatP) try{floatP.scrollIntoView({block:'nearest'})}catch(e){}}
+    var nIn=h('input',{class:'txt',placeholder:'اسم الهدف الفرعي…','aria-label':'اسم الهدف الفرعي'}), dIn=h('input',{class:'txt',type:'date','aria-label':'موعد الهدف الفرعي'});
+    function save(){
+      var v=nIn.value.trim(); if(!v){toast('اكتبي اسم الهدف الفرعي'); return;}
+      var sb={id:uid(),t:v,d:dIn.value||'',done:false}; if(src){sb.pic='p'+uid(); putBlob(sb.pic,{t:'pic',src:src});} else if(emo) sb.emo=emo;
+      (g.subs||(g.subs=[])).push(sb); touch('goals'); closeFloat(); openTrack(sb.id,{to:from,y:window.scrollY}); toast('أُضيف الهدف الفرعي، أضيفي خطواته من ＋');
+    }
+    nIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); save();}});
+    floatAt((a.y+b.y)/2+18,[h('b',{class:'tft'},'🎯 هدف فرعي جديد'),h('p',{class:'sub tiny'},'يصير فرعًا مستقلًا بجانب الأفرع الأخرى.'),nIn,
+      h('div',{class:'tfrow'},h('label',{class:'lbl'},'موعده (اختياري)'),dIn),
+      h('div',{class:'row'},picLabel('صورة',function(v){src=v; emo=''; paint();}),btn('أيقونة جاهزة',{icon:'star',cls:'small',on:function(){iconPicker(function(e){emo=e; src=''; paint();},emo)}})),pv,
+      h('div',{class:'row'},btn('إضافة',{icon:'plus',cls:'primary small',on:save}),btn('إلغاء',{cls:'ghost small',on:closeFloat}))]);
+    setTimeout(function(){try{nIn.focus({preventScroll:true})}catch(e){}},30);
   }
   function addRewAt(i){
     var ps=posOf(i), a=mapPts[i], b=mapPts[i+1];
@@ -3603,7 +3621,7 @@ VIEWS.plan=function(root,meta){
   function inTrack(x){var sb=x.sub&&(g.subs||[]).some(function(q){return q.id===x.sub})?x.sub:''; return sb||'_'}
   function trackOf(){var k=ui.gOpen[g.id]&&ui.gTrack[g.id]; if(!k) return ''; if(k!=='_'&&!(g.subs||[]).some(function(q){return q.id===k})) return ''; return k;}
   function paintHint(){hint.textContent=!ui.gOpen[g.id]?'اضغطي صورة الهدف لتفتح خريطته.':(!trackOf()?'اضغطي أي هدف فرعي لتطلع منه خطواته. وصورة الهدف تغلق الخريطة.':'اضغطي ＋ على الطريق لإضافة خطوة، واضغطي أي صورة أو رقم لخياراته.')}
-  function openTrack(k){ ui.gOpen[g.id]=1; ui.gTrack[g.id]=k; drawSteps(); paintHint(); prog(); if(k) setTimeout(function(){var f=steps.querySelector('.tnode,.tsub,.tstart'); if(f) try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},60); }
+  function openTrack(k,back){ ui.gBack=back?{at:k,to:back.to,y:back.y}:null; ui.gOpen[g.id]=1; ui.gTrack[g.id]=k; drawSteps(); paintHint(); prog(); if(k) setTimeout(function(){var f=steps.querySelector('.tnode,.tsub,.tstart'); if(f) try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},60); }
   function faceOf(x){ var sp=picOf(x); if(!sp&&x.emo&&String(x.emo).indexOf('svg:')===0) sp=svgSrc(x.emo.slice(4)); return sp?h('i',{class:'tbp'},h('img',{src:sp,alt:''})):(x.emo?h('i',{class:'tbp'},x.emo):h('i',{class:'tbp plain'},ic('star'))); }
   var treePts=null, cover=h('div',{});
   function openMap(on){ ui.gOpen[g.id]=on?1:0; ui.gTrack[g.id]=''; drawSteps(); paintHint(); prog(); }
@@ -3615,7 +3633,9 @@ VIEWS.plan=function(root,meta){
     var root=h('button',{type:'button',class:'troot','aria-expanded':'true','aria-label':(cur?'الرجوع إلى أفرع الهدف: ':'إغلاق خريطة الهدف: ')+g.title,onclick:function(){ if(cur) openTrack(''); else openMap(0); }},src?h('img',{src:src,alt:''}):h('span',{class:'tart'},'🎯'),h('b',{},nm),pt);
     var RB=16+104+4+nm.split('\n').length*21+4+16+8; /* where the goal's name ends: every line starts below it */
     steps.append(root); treePts={y0:RB,y1:RB,b:[]};
-    if(cur){ steps.append(h('button',{type:'button',class:'tback',onclick:function(){openTrack('')}},'كل الأفرع')); return RB; }
+    if(cur){ steps.append(h('button',{type:'button',class:'tback',onclick:function(){openTrack('')}},'كل الأفرع'));
+      var bk=ui.gBack; if(bk&&bk.at===cur){ var bs=bk.to==='_'?null:subById(g,bk.to); if(bs||bk.to==='_') steps.append(h('button',{type:'button',class:'tback tprev',onclick:function(){openTrack(bk.to); setTimeout(function(){window.scrollTo(0,bk.y)},80);}},h('span',{},'↩ رجوع إلى'),h('b',{},bs?(bs.t||'هدف فرعي'):'خطوات عامة'))); }
+      return RB; }
     var L=byWhen(g.subs,whenKey).map(function(x){return {k:x.id,x:x,t:x.t||'هدف فرعي'}}), loose=realSteps(g).filter(function(x){return inTrack(x)==='_'}).length;
     if(loose||!L.length||g.steps.some(function(x){return inTrack(x)==='_'})) L.push({k:'_',t:'خطوات عامة'});
     L.push({k:'+',t:'هدف فرعي'});
