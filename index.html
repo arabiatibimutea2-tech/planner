@@ -1563,7 +1563,7 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .trw.dragging{position:relative; z-index:5; transform:scale(1.03); box-shadow:0 8px 22px rgba(0,0,0,.18); background:var(--field); border-radius:12px}
 .sorting .trw:not(.dragging){opacity:.85}
 .todo .mrow{-webkit-touch-callout:none}
-.alarmov{position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:16px}
+.alarmov,.lkov{position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:16px}
 .alarmbox{background:var(--field); color:var(--ink); border-radius:22px; padding:22px 18px; width:min(340px,100%); display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; box-shadow:0 18px 50px rgba(0,0,0,.3); animation:alshake .5s ease-in-out 3}
 .alarmbox .alt{font-size:20px}
 .alarmbox .alico{font-size:46px}
@@ -1754,6 +1754,7 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 .lktabs{display:flex; flex-wrap:wrap; gap:8px; padding:2px 2px 8px; margin-bottom:6px} .lkbox a.btn{color:var(--ink); text-decoration:none}
 .lktab{flex:none; display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:6px 11px; border-radius:99px; border:1.5px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-size:14px; cursor:pointer} .lktab small{font-size:12px; opacity:.75}
 .lktab[aria-pressed="true"]{background:var(--c,#2f6b4f); border-color:var(--c,#2f6b4f); color:#fff} .lktab.lkadd{border-style:dashed} .lktab svg{width:15px; height:15px} .pcte .svgico{width:18px; height:18px; display:block}
+.lkpic{display:flex; align-items:center; gap:12px} .lkslot{flex:none; width:76px; height:76px; border-radius:18px; border:1.5px solid var(--line); background:var(--sheet); display:grid; place-items:center; font-size:40px; padding:4px; cursor:pointer; overflow:hidden} .lkslot.empty{border-style:dashed; filter:grayscale(1); opacity:.6} .lkslot img{width:100%; height:100%; object-fit:contain} .lkpb{display:flex; flex-wrap:wrap; gap:6px}
 .lkpick{align-items:stretch!important} .lkopt{display:flex; align-items:center; gap:12px; text-align:start; padding:12px 14px; border-radius:14px; border:1.5px solid var(--line); background:var(--sheet); color:var(--ink); font:inherit; cursor:pointer} .lkopt b{display:block; font-size:16px} .lkopt small{color:var(--muted); font-size:12.5px} .lke{font-size:26px}
 .alarmbox.lkbox{align-items:stretch; width:min(420px,100%); max-height:88vh; max-height:88dvh; overflow-y:auto; text-align:start} .lkbox .alt{text-align:center} .alarmbox.lkbox .txt{max-width:none; width:100%; min-width:0; font-size:16px; text-align:start}
 .lkfs{display:grid; grid-template-columns:1fr 1fr; gap:10px; min-width:0} .lkfs>*{grid-column:1/-1; min-width:0} .lkfs>.half{grid-column:auto} .lkf{display:flex; flex-direction:column; gap:4px} .lkf .lbl{font-size:13px} .lkfs [hidden]{display:none} .lkbox .addrow .txt{flex:1}
@@ -4732,7 +4733,7 @@ function lkPick(on){
   document.body.append(ov);
 }
 function lkDlg(it,isNew){
-  var old=document.querySelector('.alarmov'); if(old) old.remove();
+  var old=document.querySelector('.alarmov,.lkov'); if(old) old.remove();
   var k=lkOf(it), K=k[0], pbar=h('i',{}), ptxt=h('span',{class:'sub'}), pbox=h('div',{class:'lkpr'},h('div',{class:'bar'},pbar),ptxt), chl=h('div',{class:'lkchs'}), openA=h('a',{class:'btn small',target:'_blank',rel:'noopener'},'▶ فتح الرابط');
   function paint(){ var v=lkProg(it), ch=it.ch||[], cd=ch.filter(function(c){return c.done}).length, t=[]; pbox.hidden=v<0; pbar.style.width=Math.max(0,v)+'%';
     if(K==='book'&&num(it.pages)>0) t.push('صفحة '+n(num(it.at))+' من '+n(num(it.pages))+' · '+n(v)+'٪'); if(ch.length) t.push((K==='book'?'الفصول ':'الخطوات ')+n(cd)+' من '+n(ch.length)); ptxt.textContent=t.join(' · ');
@@ -4750,13 +4751,20 @@ function lkDlg(it,isNew){
   var ci=h('input',{class:'txt',placeholder:K==='book'?'اسم فصل، أو عددها':'خطوة أتدرّب عليها…','aria-label':K==='book'?'إضافة فصل':'إضافة خطوة'});
   var chBox=K==='video'?null:h('div',{class:'lkf'},h('span',{class:'lbl'},K==='book'?'الفصول':'خطوات التعلّم'),chl,h('form',{class:'addrow',onsubmit:function(e){e.preventDefault(); var v=ci.value.trim(); if(!v) return;
       if(K==='book'&&/^[0-9٠-٩]{1,2}$/.test(v)&&num(v)>0){ var f=(it.ch||[]).length; for(var q=1;q<=num(v);q++) addCh('الفصل '+n(f+q)); } else addCh(v); ci.value=''; chaps(); paint(); ci.focus(); }},ci,btn('إضافة',{icon:'plus',type:'submit',cls:'small'})));
-  var gs=goalSelect(it,'goal','learn');
+  var gs=goalSelect(it,'goal','learn'), pbox2=h('div',{class:'lkpic'}), pIn=picInput(function(src){setItemPic(it,'learn',src); paintPic();});
+  function pickIc(){iconPicker(function(e){clearPic(it); it.emo=e; touch('learn'); paintPic();},it.emo,null,'أيقونة ال'+k[3],['العمل والتعلم','صناعة المحتوى والعمل'])}
+  function pickPic(){try{pIn.click()}catch(e){}}
+  function paintPic(){ var src=picOf(it), has=src||it.emo;
+    pbox2.replaceChildren(h('button',{type:'button',class:'lkslot'+(has?'':' empty'),'aria-label':'الأيقونة أو الصورة',onclick:pickIc},src?h('img',{src:src,alt:''}):(it.emo?emoNode(it.emo):k[1])),
+      h('div',{class:'lkpb'},btn('أيقونة',{icon:'star',cls:'small',on:pickIc}),btn('صورة',{icon:'image',cls:'small',on:pickPic}),
+        src?btn(it.picOrig?'الصورة الأصلية':'إزالة الخلفية',{icon:it.picOrig?'repeat':'magic',cls:'small ghost',on:function(){(it.picOrig?itemBgUndo:itemBg)(it,'learn',paintPic)}}):'',
+        has?btn('إزالة',{icon:'x',cls:'small ghost',on:function(){clearPic(it); delete it.emo; touch('learn'); paintPic();}}):''),pIn); }
   function close(){ var has=(it.text||'').trim()||it.ink;
-    if(!has){ var some=[it.by,it.pages,it.at,it.url,it.mins,it.src,it.nt].some(function(v){return String(v||'').trim()})||(it.ch||[]).length||picOf(it);
+    if(!has){ var some=[it.by,it.pages,it.at,it.url,it.mins,it.src,it.nt].some(function(v){return String(v||'').trim()})||(it.ch||[]).length||picOf(it)||it.emo;
       if(some){ toast('اكتبي العنوان أولًا'); var f=ov.querySelector('input'); if(f) f.focus(); return; } S.learn=S.learn.filter(function(x){return x!==it}); touch('learn'); }
     ov.remove(); learnSyncSteps(it); rerender(); if(has&&isNew) toast('أُضيف إلى '+k[2]); else if(has&&!it.done&&lkProg(it)===100) toast('خلصتِ «'+((it.text||'').trim()||k[3])+'»! علّمي عليه ✓'); }
-  var ov=h('div',{class:'alarmov',role:'dialog','aria-label':'تفاصيل '+k[3],onclick:function(e){if(e.target===ov) close()}},h('div',{class:'alarmbox still lkbox'},
-    h('b',{class:'alt'},k[1]+' '+(isNew?'إضافة '+k[3]:'تفاصيل ال'+k[3])),
+  var ov=h('div',{class:'lkov',role:'dialog','aria-label':'تفاصيل '+k[3],onclick:function(e){if(e.target===ov) close()}},h('div',{class:'alarmbox still lkbox'},
+    h('b',{class:'alt'},k[1]+' '+(isNew?'إضافة '+k[3]:'تفاصيل ال'+k[3])),pbox2,
     h('div',{class:'lkfs'},F(K==='book'?'عنوان الكتاب':(K==='video'?'عنوان الفيديو':'المهارة'),'text',it.ink?'مكتوب بخط اليد':(K==='book'?'اسم الكتاب…':(K==='video'?'عن ماذا الفيديو؟':'ما أريد تعلمه…'))),
       K==='book'?[F('المؤلف','by','اسم المؤلف'),F('عدد الصفحات','pages','٢٠٠',{half:1,mode:'numeric'}),F('وصلت لصفحة','at','٠',{half:1,mode:'numeric'})]:null,
       K==='video'?[F('رابط الفيديو','url','الصقي الرابط هنا',{mode:'url',dir:'ltr'}),F('القناة','by','اسم القناة',{half:1}),F('المدة بالدقائق','mins','١٥',{half:1,mode:'numeric'})]:null,
@@ -4765,7 +4773,7 @@ function lkDlg(it,isNew){
       F(K==='book'?'أريد أن أنهيه بتاريخ':'موعد التعلّم','d','',{type:'date',half:1}),F('الوقت','tm','',{type:'time',half:1}),
       h('label',{class:'lkf'},h('span',{class:'lbl'},'الهدف المرتبط'),gs),F(K==='book'?'فوائد من الكتاب':'ملاحظاتي','nt',K==='book'?'أهم ما خرجت به…':'ما تعلمته…',{area:1})),
     h('div',{class:'row'},btn('تم',{icon:'check',cls:'primary',on:close}))));
-  chaps(); paint(); document.body.append(ov); if(isNew) setTimeout(function(){var f=ov.querySelector('input'); if(f) try{f.focus()}catch(e){}},60);
+  chaps(); paint(); paintPic(); document.body.append(ov); if(isNew) setTimeout(function(){var f=ov.querySelector('input'); if(f) try{f.focus()}catch(e){}},60);
 }
 /* ---------- things to learn ---------- */
 VIEWS.learn=function(root,meta){
@@ -4808,7 +4816,7 @@ VIEWS.learn=function(root,meta){
       gpanel.replaceChildren(h('label',{class:'lbl'},'الهدف المرتبط'),sel,btn('إغلاق',{cls:'ghost small',on:function(){gpanel.hidden=true}})); gpanel.hidden=false; try{sel.focus()}catch(e){}}
     paintG();
     var lInp=picInput(function(src){setItemPic(st,'learn',src)});
-    var menu=menuButton('خيارات الشيء',function(){return [{label:'التفاصيل',icon:'list',on:function(){lkDlg(st)}}].concat(LKINDS.filter(function(k){return k[0]!==lkOf(st)[0]}).map(function(k){return {label:'نقل إلى '+k[2],icon:'right',on:function(){st.kind=k[0]; touch('learn'); rerender(); toast('صار في '+k[2]);}}}),[
+    var menu=menuButton('خيارات الشيء',function(){return [{label:'التفاصيل والأيقونة',icon:'list',on:function(){lkDlg(st)}}].concat(LKINDS.filter(function(k){return k[0]!==lkOf(st)[0]}).map(function(k){return {label:'نقل إلى '+k[2],icon:'right',on:function(){st.kind=k[0]; touch('learn'); rerender(); toast('صار في '+k[2]);}}}),[
       {label:'الكتابة بخط اليد',icon:'pen',on:penOf(nf)}],itemPic(st,'learn',lInp),[
       {label:goalById(st.goal)?'تغيير الهدف المرتبط':'ربط بهدف',icon:'flag',on:openG},
       {label:(st.d||st.tm)?'تعديل الموعد':'تحديد الموعد',icon:'bell',on:function(){open=true; stChip(); try{dIn.focus()}catch(e){}}}].concat((st.d||st.tm||open)?[{label:'مسح الموعد',icon:'x',on:clrDue}]:[],[
@@ -6177,7 +6185,7 @@ function picInput(onSrc){
 function itemPic(it,sec,inp){
   var b=it.pic&&BLOBS[it.pic];
   return [
-    {label:'🧺 اختيار أيقونة جاهزة',icon:'star',on:function(){iconPicker(function(e){clearPic(it); it.emo=e; touch(sec); rerender();},it.emo)}},
+    {label:'🧺 اختيار أيقونة جاهزة',icon:'star',on:function(){iconPicker(function(e){clearPic(it); it.emo=e; touch(sec); rerender();},it.emo,null,'',sec==='learn'?['العمل والتعلم','صناعة المحتوى والعمل']:null)}},
     {label:(b&&b.src)?'تغيير الصورة':'صورة من الجهاز',icon:'image',on:function(){try{inp.click()}catch(e){}}}
   ].concat(bgMenu(it,sec),((b&&b.src)||it.emo)?[{label:'إزالة الصورة',icon:'x',on:function(){clearPic(it); delete it.emo; touch(sec); rerender();}}]:[]);
 }
@@ -6289,10 +6297,10 @@ var ICON_SETS=[
  {t:'العمل والتعلم',e:[['💻','عمل حاسوب'],['📝','ملاحظات كتابة'],['📅','تخطيط مواعيد'],['📧','إيميل رسائل'],['🎓','دراسة دورة'],['🎧','بودكاست استماع'],['📷','تصوير'],['🎬','مونتاج فيديو'],['💰','ميزانية مال'],['📈','مشروع']]}
 ];
 function autoEmo(t){t=String(t||''); if(!t.trim()) return ''; var best='', bl=0; ICON_SETS.forEach(function(g){g.e.forEach(function(it){ it[1].split(' ').forEach(function(w){ if(w.length>2&&w.length+(String(it[0]).indexOf('svg:')===0?0.5:0)>bl&&t.indexOf(w)>=0){best=it[0]; bl=w.length+(String(it[0]).indexOf('svg:')===0?0.5:0);} }); })}); return best;}
-function iconPicker(onPick,cur,extra,title){
+function iconPicker(onPick,cur,extra,title,first){
   var old=document.querySelector('.alarmov'); if(old) old.remove();
   var body=h('div',{class:'icogrid'});
-  ICON_SETS.forEach(function(g){ body.append(h('b',{class:'icogt'},g.t),h('div',{class:'icoset'},g.e.map(function(it){return h('button',{type:'button',class:'icob','aria-pressed':cur===it[0]?'true':'false','aria-label':it[1].split(' ')[0],title:it[1].split(' ')[0],onclick:function(){ov.remove(); onPick(it[0]);}},emoNode(it[0]))}))); });
+  (first?ICON_SETS.filter(function(g){return first.indexOf(g.t)>=0}).concat(ICON_SETS.filter(function(g){return first.indexOf(g.t)<0})):ICON_SETS).forEach(function(g){ body.append(h('b',{class:'icogt'},g.t),h('div',{class:'icoset'},g.e.map(function(it){return h('button',{type:'button',class:'icob','aria-pressed':cur===it[0]?'true':'false','aria-label':it[1].split(' ')[0],title:it[1].split(' ')[0],onclick:function(){ov.remove(); onPick(it[0]);}},emoNode(it[0]))}))); });
   var ov=h('div',{class:'alarmov',role:'dialog','aria-label':'اختيار أيقونة',onclick:function(e){if(e.target===ov) ov.remove()}},h('div',{class:'alarmbox still icobox'},
     h('b',{class:'alt'},title||'اختاري أيقونة'),body,h('div',{class:'row'},(extra||[]).map(function(x){return btn(x.label,{icon:x.icon,cls:'small',on:function(){ov.remove(); x.on();}})}),btn('إغلاق',{cls:'ghost',on:function(){ov.remove()}}))));
   document.body.append(ov);
