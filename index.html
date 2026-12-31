@@ -781,6 +781,7 @@ form.addrow:has(.ssel:not([hidden])){flex-wrap:wrap}
 .tmap .tbr .tdl{color:#8a3a1e; font-weight:600; font-size:11.5px}
 .tmap .tback{position:absolute; top:14px; inset-inline-start:12px; z-index:5; min-height:36px; padding:0 12px; border-radius:99px; border:1.5px solid #7a4f1c; background:#fff8e1; color:#5a3a12; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer}
 .tmap .tprev{top:58px; width:98px; padding:6px; border-radius:14px; line-height:1.4; text-align:center; background:#7a4f1c; color:#fff} .tmap .tprev span{display:block; font-weight:500; font-size:12px} .tmap .tprev b{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12px}
+.tmap .tkid:not(.hasimg){background:#fff; border-color:#a8431f; color:#a8431f} .tmap .tkidlab{background:rgba(255,248,225,.88); border-radius:12px; padding:4px 8px}
 .tmap .tstart.feet{width:56px; height:56px; background:#fff6dc; border:2.5px solid #7a4f1c; display:grid; place-items:center; font-size:26px}
 @keyframes tbrin{from{opacity:0; transform:translate(-50%,-14px)}}
 @media (prefers-reduced-motion:reduce){.tmap .tbr{animation:none}}
@@ -1852,6 +1853,10 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 .evevo{display:grid; grid-template-columns:70px minmax(0,1fr) 62px; gap:10px; align-items:center; font-size:14px} .evevo b{font-weight:600} .evevo .evbar>i{position:absolute; top:0; background:var(--h-green)} .evevo u,.evevo em,.evleg u,.evleg em{position:absolute; top:-2px; width:14px; height:14px; border-radius:50%; box-sizing:border-box; border:3px solid var(--h-gold); background:var(--field)} .evevo em,.evleg em{border:0; background:var(--h-green)} .evevo.dn .evbar>i,.evevo.dn em{background:var(--h-terracotta)} .evleg{display:flex; gap:18px; font-size:13px; color:var(--muted)} .evleg span{display:flex; gap:6px; align-items:center} .evleg u,.evleg em{position:static}
 .evgbox{display:flex; flex-direction:column; align-items:center; gap:8px; margin:0 0 18px; text-align:center} .evgbox .gemask{width:100%; min-height:52px; font-size:16px} .evgem{width:100%; text-align:start} .evgem summary{min-height:44px; display:grid; place-items:center; color:var(--c); font-weight:600; font-size:14px; cursor:pointer} .evgt{width:100%; font-size:13px; margin-bottom:8px}
 /* v90 moving goals */
+.tmap .tmove{inset-inline-start:auto; inset-inline-end:12px; top:78px; padding:0 9px}
+.mvgoal small{display:block; font-size:13px; font-weight:400; color:var(--muted); line-height:1.5} .mvgoal span{min-width:0; overflow-wrap:anywhere} .mvhd{font-size:14px; color:var(--muted); text-align:start; margin-top:4px}
+.mvnew{display:flex; gap:8px; align-items:center} .mvnew .txt{flex:1; min-width:0}
+.mvbox .mvchk{min-height:52px} .mvgoal.mvchk i{width:26px; height:26px; border-radius:8px; border:2px solid var(--muted); background:var(--field)} .mvgoal.mvchk i .ic{width:16px; height:16px; visibility:hidden} .mvchk[aria-pressed="true"]{border-color:var(--h-green); background:var(--hs-green)} .mvgoal.mvchk[aria-pressed="true"] i{background:var(--h-green); border-color:var(--h-green); color:#fff} .mvgoal.mvchk[aria-pressed="true"] i .ic{visibility:visible}
 .mvbox{width:min(380px,100%); max-height:88vh; overflow:auto; align-items:stretch; animation:none; gap:12px} .mvbox .alt{font-size:18px; line-height:1.5} .mvbox .row{justify-content:center}
 .mvlist{display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow:auto}
 .mvgoal{display:flex; align-items:center; gap:12px; min-height:64px; padding:6px 12px; border:1.5px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink); font:inherit; font-size:15px; font-weight:600; text-align:start; cursor:pointer} .mvgoal img,.mvgoal i{width:52px; height:52px; flex:none; object-fit:contain; border-radius:12px; display:grid; place-items:center; font-style:normal; font-size:28px; background:var(--field)}
@@ -2797,7 +2802,7 @@ function lifeData(){
 function areaGoals(a){return (a.goals||[]).map(function(id){return S.goals.filter(function(g){return g.id===id})[0]}).filter(Boolean)}
 function areaHabits(a){return (a.habits||[]).map(function(id){return HABITS.filter(function(x){return x.id===id})[0]}).filter(Boolean)}
 function goalPct(g){return g.done?100:goalProg(g).pct}
-function subPct(g,sb){ if(sb.done) return 100; var st=realSteps(g).filter(function(x){return x.sub===sb.id}); return st.length?Math.round(st.filter(function(x){return x.done}).length/st.length*100):0; }
+function subPct(g,sb){ if(sb.done) return 100; var st=subSteps(g,sb); return st.length?Math.round(st.filter(function(x){return x.done}).length/st.length*100):0; }
 function areaSubs(a){return (a.subs||[]).map(function(k){var p=k.split('|'), g=goalById(p[0]), sb=subById(g,p[1]); return g&&sb?{key:k,g:g,sb:sb}:null}).filter(Boolean)}
 function areaProg(a,y,m){
   var t=today(), v=[]; if(y==null){y=t.getFullYear(); m=t.getMonth();}
@@ -3139,7 +3144,12 @@ function accountCard(from,to,label){
   grp('rew','🎁 استحققتِ مكافأتك','rew','ok'); grp('pun','⚠ عليكِ تنفيذ العقاب','pun','bad'); grp('run','⏳ ما زال جاريًا','', 'run');
   return card;
 }
-function goalOpts(){ var out=[]; S.goals.forEach(function(g){ out.push(h('option',{value:g.id},'🎯 '+g.title)); (g.subs||[]).forEach(function(sb){ out.push(h('option',{value:g.id+'|'+sb.id},'　　↳ '+(sb.t||'هدف فرعي'))); }); }); return out; }
+function subPar(g,sb){return sb&&sb.par&&sb.par!==sb.id?subById(g,sb.par):null}
+function subKids(g,sb){return (g.subs||[]).filter(function(x){return x!==sb&&x.par===sb.id})}
+function subDeep(g,sb){var out=[], q=[sb]; while(q.length){var x=q.shift(); if(out.indexOf(x)>=0) continue; out.push(x); q=q.concat(subKids(g,x));} return out} /* itself and everything inside it */
+function subPath(g,sb){var L=[], x=sb; while(x&&L.length<8){L.unshift(x.t||'هدف فرعي'); x=subPar(g,x);} return L.join(' › ')}
+function subSteps(g,sb){var ids={}; subDeep(g,sb).forEach(function(x){ids[x.id]=1}); return realSteps(g).filter(function(x){return ids[x.sub]})}
+function goalOpts(){ var out=[]; S.goals.forEach(function(g){ out.push(h('option',{value:g.id},'🎯 '+g.title)); (g.subs||[]).forEach(function(sb){ out.push(h('option',{value:g.id+'|'+sb.id},'　　↳ '+subPath(g,sb))); }); }); return out; }
 function subById(g,id){return g&&id?(g.subs||[]).filter(function(x){return x.id===id})[0]:null}
 function goalLabel(obj,key){var g=goalById(obj[key]); if(!g) return ''; var sb=subById(g,obj[key+'Sub']); return g.title+(sb?' › '+(sb.t||''):'');}
 function goalSelect(obj,key,sec){
@@ -3160,6 +3170,7 @@ function mvSteps(L){return L.filter(function(x){return x.kind!=='rew'}).length}
 function mvMoves(L){return L.length?'تنتقل معه: '+mvCount(L)+'.':'ما فيه خطوات.'}
 function mvCount(L){var a=mvSteps(L), r=L.length-a; return (a===1?'خطوة واحدة':(a===2?'خطوتان':n(a)+(a>2&&a<11?' خطوات':' خطوة')))+(r?' و'+(r===1?'مكافأة واحدة':(r===2?'مكافأتان':n(r)+' مكافآت')):'')}
 function mvSubSteps(g,sb){return g.steps.filter(function(x){return x.sub===sb.id})}
+function mvDeep(g,sb){var ids={}; subDeep(g,sb).forEach(function(q){ids[q.id]=1}); return g.steps.filter(function(x){return ids[x.sub]})}
 function mvUniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
 /* a picture made of a ready icon, for a main goal that has none */
 function mvIconPic(g,emo){
@@ -3201,7 +3212,7 @@ function mvDemote(g,T,one){
   if(T.links||m.links){ m.tl=(T.links||[]).slice(); T.links=mvUniq((T.links||[]).concat(m.links||[]).filter(function(i){return i!==g.id&&i!==T.id})); }
   main.meta=m;
   g.steps.forEach(function(x){x.sub=to(x.sub)}); T.steps=T.steps.concat(g.steps);
-  mvSubs(T).push(main); if(!one) olds.forEach(function(q){q.t=(g.title||'هدف')+': '+(q.t||'هدف فرعي'); T.subs.push(q)});
+  mvSubs(T).push(main); if(!one) olds.forEach(function(q){if(!olds.some(function(o){return o!==q&&o.id===q.par})) q.t=(g.title||'هدف')+': '+(q.t||'هدف فرعي'); T.subs.push(q)});
   mvRelink(function(a,b){return a===g.id?[T.id,to(b)]:null});
   mvLife(function(id){return id!==g.id?null:[T.id+'|'+main.id].concat(one?[]:olds.map(function(q){return T.id+'|'+q.id}))},function(a,b){return a===g.id?[T.id+'|'+to(b)]:null});
   mvLog(function(L,sub){if(L.g!==g.id) return null; if(m.log&&ids[sub]) m.log[L.id]=sub; return [T.id,to(sub)]});
@@ -3210,40 +3221,40 @@ function mvDemote(g,T,one){
 }
 /* a branch becomes a main goal */
 function mvPromote(g,sb){
-  var m=sb.meta||{}, G=mkGoal('',sb.t||'هدف جديد','',HUE_CYCLE[S.goals.length%HUE_CYCLE.length]), mine=mvSubSteps(g,sb), own={}, parts=m.parts||[], home={}, live={}; mine.forEach(function(x){own[x.id]=1});
+  var m=sb.meta||{}, G=mkGoal('',sb.t||'هدف جديد','',HUE_CYCLE[S.goals.length%HUE_CYCLE.length]), deep=subDeep(g,sb).slice(1), din={}, mine=mvDeep(g,sb), own={}, parts=m.parts||[], home={}, live={}; mine.forEach(function(x){own[x.id]=1});
   if(m.gid&&!goalById(m.gid)) G.id=m.gid; MV_META.forEach(function(k){if(k in m) G[k]=m[k]});
-  G.due=sb.d||''; G.done=!!sb.done; if(!G.done) G.doneAt=''; G.sbid=sb.id; G.subs=parts.map(function(p){live[p.sub.id]=1; p.ids.forEach(function(i){home[i]=p.sub.id}); return p.sub});
+  G.due=sb.d||''; G.done=!!sb.done; if(!G.done) G.doneAt=''; G.sbid=sb.id; G.subs=parts.map(function(p){live[p.sub.id]=1; p.ids.forEach(function(i){home[i]=p.sub.id}); return p.sub}).concat(deep); deep.forEach(function(q){din[q.id]=1; if(q.par===sb.id) delete q.par});
   if(sb.pic&&sb.pic===m.art) delBlob(sb.pic); else if(picOf(sb)){G.pic=sb.pic; if(sb.picOrig) G.picOrig=sb.picOrig;}
   if(m.art&&sb.pic!==m.art) delete G.img;
   if(!goalSrc(G)){ if(sb.emo&&m.icon&&BLOBS[m.icon]&&m.iconE===sb.emo){G.emo=sb.emo; G.pic=G.icPic=m.icon;} else mvIconPic(G,sb.emo||'🎯'); }
-  g.steps=g.steps.filter(function(x){return !own[x.id]}); mine.forEach(function(x){x.sub=home[x.id]||''}); G.steps=mine; g.subs=g.subs.filter(function(q){return q!==sb});
-  mvRelink(function(a,b){return a===g.id&&b===sb.id?[G.id,'']:null});
+  g.steps=g.steps.filter(function(x){return !own[x.id]}); mine.forEach(function(x){if(!din[x.sub]) x.sub=home[x.id]||''}); G.steps=mine; g.subs=g.subs.filter(function(q){return q!==sb&&!din[q.id]});
+  mvRelink(function(a,b){return a===g.id&&b===sb.id?[G.id,'']:(a===g.id&&din[b]?[G.id,b]:null)});
   if(parts.length){ MV_LINKED.forEach(function(sec){(Array.isArray(S[sec])?S[sec]:[]).forEach(function(o){var r=o&&o.goal===G.id&&(m.refs||{})[o.id]; if(r&&live[r]) o.goalSub=r})}); ((S.pubcal||{}).series||[]).forEach(function(se){var r=se.goal===G.id&&(m.series||{})[se.id]; if(r&&live[r]) se.goalSub=r}); }
   (m.habits||[]).forEach(function(q){var hb=HABITS.filter(function(x){return x.id===q.id})[0]; if(!hb) return; var tg=habitTarget(hb); tg.goals=mvUniq((hb.goals||[]).filter(function(i){return q.had||i!==g.id}).concat(G.id));});
   if(m.links){ var before=m.tl||[]; G.links=m.links.filter(goalById); g.links=(g.links||[]).filter(function(i){return m.links.indexOf(i)<0||before.indexOf(i)>=0}); if(before.indexOf(G.id)>=0) g.links.push(G.id); }
   (m.back||[]).forEach(function(q){var o=goalById(q.id); if(o&&o.links) o.links=mvUniq(o.links.filter(function(i){return q.had||i!==g.id}).concat(G.id))});
-  mvLife(function(){return null},function(a,b){return a===g.id&&b===sb.id?[G.id]:null});
-  mvLog(function(L,sub){return L.g===g.id&&(sub===sb.id||(sub===null&&own[L.st]))?[G.id,home[L.st]||((m.log||{})[L.id])||'']:null});
+  mvLife(function(){return null},function(a,b){return a===g.id&&b===sb.id?[G.id]:(a===g.id&&din[b]?[G.id+'|'+b]:null)});
+  mvLog(function(L,sub){if(L.g===g.id&&din[sub]) return [G.id,sub]; return L.g===g.id&&(sub===sb.id||(sub===null&&own[L.st]))?[G.id,home[L.st]||((m.log||{})[L.id])||'']:null});
   (m.life||[]).forEach(function(q){((S.life||{}).areas||[]).forEach(function(a){ if(a.id!==q.id||(a.goals||[]).indexOf(G.id)<0) return; if(!q.goal) a.goals=a.goals.filter(function(i){return i!==G.id}); a.subs=mvUniq((a.subs||[]).concat(q.subs.filter(function(i){return live[i]}).map(function(i){return G.id+'|'+i}))); })});
   S.goals.splice(S.goals.indexOf(g)+1,0,G); return G;
 }
 function mvBranch(g,sb,T){
-  var mine=mvSubSteps(g,sb), own={}; mine.forEach(function(x){own[x.id]=1});
-  g.steps=g.steps.filter(function(x){return !own[x.id]}); T.steps=T.steps.concat(mine); g.subs=g.subs.filter(function(q){return q!==sb}); mvSubs(T).push(sb);
-  mvRelink(function(a,b){return a===g.id&&b===sb.id?[T.id,sb.id]:null}); mvLife(function(){return null},function(a,b){return a===g.id&&b===sb.id?[T.id+'|'+sb.id]:null});
-  mvLog(function(L,sub){return L.g===g.id&&(sub===sb.id||(sub===null&&own[L.st]))?[T.id,sb.id]:null});
+  var all=subDeep(g,sb), ids={}, mine=mvDeep(g,sb), own={}; all.forEach(function(q){ids[q.id]=1}); mine.forEach(function(x){own[x.id]=1}); delete sb.par; delete sb.aft;
+  g.steps=g.steps.filter(function(x){return !own[x.id]}); T.steps=T.steps.concat(mine); g.subs=g.subs.filter(function(q){return !ids[q.id]}); T.subs=mvSubs(T).concat(all);
+  mvRelink(function(a,b){return a===g.id&&ids[b]?[T.id,b]:null}); mvLife(function(){return null},function(a,b){return a===g.id&&ids[b]?[T.id+'|'+b]:null});
+  mvLog(function(L,sub){return L.g===g.id&&(ids[sub]||(sub===null&&own[L.st]))?[T.id,ids[sub]?sub:sb.id]:null});
 }
 /* run a move with a copy kept for undo; if a single step went missing or doubled, nothing changes */
 function mvKeys(){var L=[]; S.goals.forEach(function(g){g.steps.forEach(function(x){L.push(x.id+'|'+(x.d||'')+'|'+(x.tm||'')+'|'+(x.pk||'')+'|'+!!x.done+'|'+(x.pic||'')+'|'+JSON.stringify(x.rep||''))})}); return L.sort().join('\n')}
 function mvPut(snap){MV_SECS.forEach(function(k){if(snap[k]!=null){S[k]=JSON.parse(snap[k]); touch(k);}}); refreshHabits()}
 function mvSnap(){var o={}; MV_SECS.forEach(function(k){if(S[k]!=null) o[k]=JSON.stringify(S[k])}); return o}
 function mvRun(only,act,msg){
-  var before=mvSnap(); only.forEach(mvSync); var keys=mvKeys(), at={goal:ui.goal,open:clone(ui.gOpen||{}),track:clone(ui.gTrack||{})}, ok=false;
+  var y0=window.scrollY, before=mvSnap(); only.forEach(mvSync); var keys=mvKeys(), at={goal:ui.goal,open:clone(ui.gOpen||{}),track:clone(ui.gTrack||{})}, ok=false;
   try{ var show=act(); refreshHabits(); only.map(function(x){return goalById(x.id)}).concat(goalById(show.goal)).forEach(function(x){if(x) mvSync(x)}); ok=mvKeys()===keys; }catch(e){ok=false}
   if(!ok){mvPut(before); rerender(); toast('ما تم النقل، وبياناتك كما هي. حاولي مرة ثانية.'); return;}
   var now=mvSnap(), ch=MV_SECS.filter(function(k){return now[k]!==before[k]}); ch.forEach(touch); Object.keys(before).forEach(function(k){if(ch.indexOf(k)<0) delete before[k]});
   ui.goal=show.goal; ui.goalEdit=''; (ui.gOpen=ui.gOpen||{})[show.goal]=show.open?1:0; (ui.gTrack=ui.gTrack||{})[show.goal]=show.track||'';
-  if(ui.cur!=='plan') go('plan'); else render(); try{window.scrollTo(0,0)}catch(e){}
+  ui.gBack=null; if(ui.cur!=='plan') go('plan'); else render(); try{window.scrollTo(0,show.keep?y0:0)}catch(e){}
   mvLast={before:before,at:at,after:null}; setTimeout(function(){if(mvLast){mvLast.after=mvSnap()}},150); mvBar(msg);
 }
 function mvBar(msg){
@@ -3286,14 +3297,69 @@ function mvStart(g){
       mvRun([g,T],function(){var mb=mvDemote(g,T,one); return {goal:T.id,open:1,track:one||mvSteps(mvSubSteps(T,mb))===T.steps.length?mb.id:''}},'تم النقل إلى «'+mvShort(T.title)+'»'); },back);
   }
 }
+function mvFace(x,main){var sp=main?goalSrc(x):(picOf(x)||(String(x.emo||'').indexOf('svg:')===0?svgSrc(x.emo.slice(4)):'')); return sp?h('img',{src:sp,alt:''}):h('i',{},main?'🎯':(x.emo||'⭐'))}
+function mvRow(face,label,note,on){return h('button',{type:'button',class:'mvgoal',onclick:on},face,h('span',{},label,note?h('small',{},note):null))}
+function mvInside(g,sb){ /* into any other sub-goal, in this main goal or another */
+  var own=subDeep(g,sb), P=subPar(g,sb), L=[];
+  [g].concat(S.goals.filter(function(o){return o!==g})).forEach(function(G){
+    var subs=mvSubs(G).filter(function(x){return own.indexOf(x)<0&&x!==P}); if(!subs.length) return; L.push(h('b',{class:'mvhd'},'في «'+(G.title||'هدف')+'»'));
+    subs.forEach(function(x){L.push(mvRow(mvFace(x),subPath(G,x),'',function(){ mvClose(); mvRun([g,G],function(){ if(G!==g) mvBranch(g,sb,G); sb.par=x.id; delete sb.aft; return {goal:G.id,open:1,track:sb.id}; },'صار داخل «'+mvShort(x.t)+'»'); }))}); });
+  mvDlg('أدخل «'+(sb.t||'الهدف الفرعي')+'» في أي هدف فرعي؟',[L.length?h('div',{class:'mvlist'},L):h('p',{class:'mvline'},'لا يوجد هدف فرعي آخر.'),h('div',{class:'row'},btn('إلغاء',{cls:'ghost',on:mvClose}))]);
+}
+function mvOut(g,sb){ mvClose(); mvRun([g],function(){delete sb.par; delete sb.aft; return {goal:g.id,open:1,track:''}},'صار «'+mvShort(sb.t)+'» بجانب الأفرع الرئيسية'); }
+/* one place for everything a sub-goal can become */
+function mvAll(g,sb){
+  var P=subPar(g,sb), L=[];
+  if(P) L.push(mvRow(h('i',{},'↗️'),'أخرجه بجانب الأفرع الرئيسية','يصير فرعًا من «'+g.title+'» مباشرة',function(){mvOut(g,sb)}));
+  L.push(mvRow(h('i',{},'🎯'),'أحوّله إلى هدف رئيسي','يصير هدفًا مستقلًا في لوحة الأهداف',function(){mvUp(g,sb)}));
+  L.push(mvRow(h('i',{},'📂'),'أدخله في هدف فرعي آخر','في هذا الهدف أو في أي هدف رئيسي',function(){mvInside(g,sb)}));
+  if(S.goals.length>1) L.push(mvRow(h('i',{},'➡️'),'أنقله إلى هدف رئيسي آخر','يصير فرعًا من الهدف الذي تختارينه',function(){mvTo(g,sb)}));
+  mvDlg('نقل «'+(sb.t||'الهدف الفرعي')+'»',[h('p',{class:'sub'},'ينتقل بكل خطواته وما بداخله.'),h('div',{class:'mvlist'},L),h('div',{class:'row'},btn('إلغاء',{cls:'ghost',on:mvClose}))]);
+}
+/* steps: one or many, to any path of any goal */
+function mvStepName(x){return x.kind==='rew'?'🎁 '+(rewById(x.rid)?rpLabel(rewById(x.rid)):'مكافأة'):evStName(x)}
+function mvDest(title,g,skip,on){
+  function pick(G,back){
+    var L=[], nw=h('input',{class:'txt',placeholder:'هدف فرعي جديد…','aria-label':'اسم الهدف الفرعي الجديد'});
+    if(!(G===g&&skip==='_')) L.push(mvRow(h('i',{},'👣'),'خطوات عامة','',function(){on(G,'')}));
+    mvSubs(G).forEach(function(x){if(!(G===g&&x.id===skip)) L.push(mvRow(mvFace(x),subPath(G,x),'',function(){on(G,x.id)}))});
+    function mk(){var v=nw.value.trim(); if(!v){toast('اكتبي اسم الهدف الفرعي'); return;} on(G,'',v);}
+    mvDlg('أي مسار في «'+(G.title||'الهدف')+'»؟',[h('div',{class:'mvlist'},L),h('div',{class:'mvnew'},nw,btn('جديد',{icon:'plus',cls:'small',on:mk})),h('div',{class:'row'},btn('رجوع',{cls:'ghost',on:back}),btn('إلغاء',{cls:'ghost',on:mvClose}))]);
+  }
+  function goals(){ mvDlg(title,[h('div',{class:'mvlist'},[g].concat(S.goals.filter(function(o){return o!==g})).map(function(G){return mvRow(mvFace(G,1),G.title||'هدف',G===g?'هذا الهدف':'',function(){pick(G,goals)})})),h('div',{class:'row'},btn('إلغاء',{cls:'ghost',on:mvClose}))]); }
+  goals();
+}
+function mvPutSteps(g,list,T,sub){
+  var own={}; list.forEach(function(x){own[x.id]=1; x.sub=sub; if(x.lid){var li=learnById(x.lid); if(li){li.goal=T.id; if(sub) li.goalSub=sub; else delete li.goalSub;}}});
+  if(T!==g){ g.steps=g.steps.filter(function(x){return !own[x.id]}); T.steps=T.steps.concat(list); mvLog(function(L,q){return q===null&&L.g===g.id&&own[L.st]?[T.id,'']:null}); }
+}
+function mvStepsGo(g,list,cur){
+  mvDest(list.length===1?'أنقل «'+mvShort(mvStepName(list[0]))+'» إلى أي هدف؟':'أنقل '+mvCount(list)+' إلى أي هدف؟',g,cur,function(T,sub,fresh){ mvClose();
+    mvRun([g,T],function(){ if(fresh){var nb={id:uid(),t:fresh,d:'',done:false}; mvSubs(T).push(nb); sub=nb.id;} mvPutSteps(g,list,T,sub); return {goal:g.id,open:1,track:cur,keep:1}; },
+      (list.length===1?'انتقلت الخطوة':'انتقلت '+mvCount(list))+' إلى «'+mvShort(fresh||(sub?subById(T,sub).t:(T===g?'خطوات عامة':T.title)))+'»'); });
+}
+function mvMany(g,all,cur,first){
+  var L=all.filter(function(x){return x.kind!=='pub'}), on={}, hid=all.length-L.length; if(first) on[first.id]=1;
+  var go=btn('التالي',{cls:'primary',on:function(){var q=L.filter(function(x){return on[x.id]}); if(!q.length){toast('اختاري خطوة واحدة على الأقل'); return;} mvStepsGo(g,q,cur);}});
+  function cnt(){var k=L.filter(function(x){return on[x.id]}).length; go.querySelector('span:not(.ic)').textContent=k?'التالي ('+n(k)+')':'التالي'}
+  var rows=L.map(function(x){var d=parseKey(x.d), b=h('button',{type:'button',class:'mvgoal mvchk','aria-pressed':on[x.id]?'true':'false',onclick:function(){on[x.id]=on[x.id]?0:1; b.setAttribute('aria-pressed',on[x.id]?'true':'false'); cnt();}},h('i',{},ic('check')),h('span',{},mvStepName(x),h('small',{},[x.done?'تمت':'',d?fmtDate(d)+' '+nfy.format(d.getFullYear()):'بدون تاريخ'].filter(Boolean).join(' · ')))); return b;});
+  function mark(f){L.forEach(function(x,i){on[x.id]=f(x)?1:0; rows[i].setAttribute('aria-pressed',on[x.id]?'true':'false')}); cnt();}
+  mvDlg('أي خطوات أنقل؟',[h('div',{class:'evchips'},evB('الكل',null,function(){mark(function(){return true})}),evB('اللي ما تمت',null,function(){mark(function(x){return !x.done})}),evB('ولا وحدة',null,function(){mark(function(){return false})})),h('div',{class:'mvlist'},rows),
+    hid?h('p',{class:'sub tiny'},'فيديوهات تقويم النشر ('+n(hid)+') تتبع سلسلتها، فما تنتقل من هنا.'):null,h('div',{class:'row'},go,btn('إلغاء',{cls:'ghost',on:mvClose}))]); cnt();
+}
+function mvStepToSub(g,x,cur){
+  var P=cur!=='_'?subById(g,cur):null, nm=mvStepName(x).replace(/^📚 /,'');
+  mvConfirm('تحويل إلى هدف فرعي',['«'+nm+'» تصير هدفًا فرعيًا'+(P?' داخل «'+P.t+'».':' من «'+g.title+'».'),'الخطوة نفسها تبقى أول خطوة فيه، بتاريخها ووقتها.'],[],'نعم، حوّليها',function(){
+    mvRun([g],function(){ var sb={id:uid(),t:nm,d:x.d||'',done:!!x.done}; if(P) sb.par=P.id; if(picOf(x)) sb.pic=copyPic(x); else if(x.emo) sb.emo=x.emo; g.subs.push(sb); mvPutSteps(g,[x],g,sb.id); return {goal:g.id,open:1,track:sb.id}; },'صارت «'+mvShort(nm)+'» هدفًا فرعيًا'); });
+}
 function mvUp(g,sb){
-  mvSync(g); var L=mvSubSteps(g,sb), m=sb.meta||{}, extra=(m.parts||[]).length;
+  mvSync(g); var L=mvDeep(g,sb), m=sb.meta||{}, extra=(m.parts||[]).length;
   mvConfirm('تحويل إلى هدف رئيسي',['«'+(sb.t||'الهدف الفرعي')+'» يصير هدفًا رئيسيًا في لوحة الأهداف، ويختفي من «'+g.title+'».',mvMoves(L)].concat(extra?['وترجع أفرعه القديمة ('+n(extra)+') وتفاصيله المحفوظة.']:[],!picOf(sb)&&!m.img?['ما له صورة، فيأخذ أيقونة تقدرين تغيّرينها.']:[]),[],'نعم، حوّليه',function(){
     mvRun([g],function(){var G=mvPromote(g,sb); return {goal:G.id,open:0}},'صار «'+mvShort(sb.t)+'» هدفًا رئيسيًا'); });
 }
 function mvTo(g,sb){
   mvSync(g);
-  mvPick('أنقل «'+(sb.t||'الهدف الفرعي')+'» إلى أي هدف؟',g,function(T){ mvConfirm('تأكيد النقل',['«'+(sb.t||'')+'» ينتقل من «'+g.title+'» إلى «'+T.title+'».',mvMoves(mvSubSteps(g,sb))],[],'نعم، انقليه',function(){
+  mvPick('أنقل «'+(sb.t||'الهدف الفرعي')+'» إلى أي هدف؟',g,function(T){ mvConfirm('تأكيد النقل',['«'+(sb.t||'')+'» ينتقل من «'+g.title+'» إلى «'+T.title+'».',mvMoves(mvDeep(g,sb))],[],'نعم، انقليه',function(){
     mvRun([g,T],function(){mvBranch(g,sb,T); return {goal:T.id,open:1,track:sb.id}},'تم النقل إلى «'+mvShort(T.title)+'»'); }); });
 }
 function mvInfo(sb){
@@ -3464,9 +3530,9 @@ VIEWS.plan=function(root,meta){
       L.b.textContent=wrap3('🎁 '+(rw?rpLabel(rw):'مكافأة محذوفة')); L.d.textContent=[x.d?whenTxt(x.d,''):'',rw&&rw.got?'حصلتِ عليها ✓':(ok?'استحققتِها 🎉':'بعد الخطوات اللي قبلها')].filter(Boolean).join(' · '); L.d.hidden=false;
       L.node.classList.toggle('earned',ok); L.node.classList.toggle('got',!!(rw&&rw.got)); L.lab.classList.toggle('earned',ok); L.lab.classList.toggle('done',!!(rw&&rw.got)); return; }
     if(L.kind==='sub'){
-      var m=realSteps(g).filter(function(s){return s.sub===x.id}), dn=m.filter(function(s){return s.done}).length;
+      var m=subSteps(g,x), dn=m.filter(function(s){return s.done}).length;
       if(L.pic){var ps=picOf(x); L.pic.hidden=!ps; if(ps) L.pic.src=ps;}
-      L.b.textContent=wrap3(x.t||'هدف فرعي'); L.d.textContent=m.length?n(dn)+' من '+n(m.length):'';
+      L.b.textContent=wrap3(x.t||'هدف فرعي'); L.d.textContent=L.kid?'🎯 هدف فرعي · '+(m.length?n(dn)+' من '+n(m.length):'بدون خطوات')+(x.d?' · '+whenTxt(x.d,''):''):(m.length?n(dn)+' من '+n(m.length):'');
     } else {
       L.b.textContent=wrap3(stepName(x)); if(x.rep){var rq=stepRepCount(x); L.d.textContent='🔁 '+(x.rep.type==='daily'?'يوميًا':'أيام محددة')+' · '+n(rq.d)+' من '+n(rq.t); L.d.classList.remove('late'); L.d.hidden=false; } else L.d.textContent=x.d?((x.sr?'↻ ':'')+(x.kind==='pub'&&x.nt?'! بدون عنوان · ':'')+whenTxt(x.d,x.tm)+(x.tm?'':' · '+((PERIODS.filter(function(q){return q[0]===stepPeriod(x)})[0]||[])[1]||''))):''; L.d.classList.toggle('late',lateOf(x.d,x.tm,x.done));
     }
@@ -3483,6 +3549,7 @@ VIEWS.plan=function(root,meta){
     var prev=mapPts[i].it, sub='', idx=g.steps.length;
     if(prev.start){ var f0=-1; g.steps.forEach(function(q,k){if(f0<0&&inTrack(q)==='_') f0=k}); idx=f0<0?g.steps.length:f0; }
     else if(prev.st){ sub=(prev.st.sub&&(g.subs||[]).some(function(q){return q.id===prev.st.sub}))?prev.st.sub:''; idx=g.steps.indexOf(prev.st)+1; }
+    else if(prev.kid){ sub=trackOf(); for(var k8=i-1;k8>0&&!mapPts[k8].it.st;k8--); idx=k8>0?g.steps.indexOf(mapPts[k8].it.st)+1:g.steps.length; }
     else if(prev.sb){ sub=prev.sb.id; var f=-1; g.steps.forEach(function(q,k){if(f<0&&q.sub===sub) f=k}); idx=f<0?g.steps.length:f; }
     return {idx:idx,sub:sub};
   }
@@ -3496,17 +3563,18 @@ VIEWS.plan=function(root,meta){
       opt('🎯','هدف فرعي',function(){addSubAt(i)})),
       h('div',{class:'row'},btn('إلغاء',{cls:'ghost small',on:closeFloat}))]);
   }
-  function addSubAt(i){ /* a new branch beside the others; the steps of this path are not touched */
-    var a=mapPts[i], b=mapPts[i+1], from=trackOf(), src='', emo='', pv=h('div',{class:'subpv'});
+  function addSubAt(i){ /* inside the sub-goal whose path is open, on its road; from the general steps, a branch of the main goal. The steps are not touched */
+    var a=mapPts[i], b=mapPts[i+1], from=trackOf(), P=from!=='_'?subById(g,from):null, src='', emo='', pv=h('div',{class:'subpv'});
     function paint(){pv.replaceChildren(emo?h('span',{class:'emopv'},emoNode(emo)):'',src?h('img',{src:src,alt:''}):'',emo||src?btn('إزالة',{cls:'small ghost',on:function(){emo=''; src=''; paint();}}):''); if((emo||src)&&floatP) try{floatP.scrollIntoView({block:'nearest'})}catch(e){}}
     var nIn=h('input',{class:'txt',placeholder:'اسم الهدف الفرعي…','aria-label':'اسم الهدف الفرعي'}), dIn=h('input',{class:'txt',type:'date','aria-label':'موعد الهدف الفرعي'});
     function save(){
       var v=nIn.value.trim(); if(!v){toast('اكتبي اسم الهدف الفرعي'); return;}
       var sb={id:uid(),t:v,d:dIn.value||'',done:false}; if(src){sb.pic='p'+uid(); putBlob(sb.pic,{t:'pic',src:src});} else if(emo) sb.emo=emo;
-      (g.subs||(g.subs=[])).push(sb); touch('goals'); closeFloat(); openTrack(sb.id,{to:from,y:window.scrollY}); toast('أُضيف الهدف الفرعي، أضيفي خطواته من ＋');
+      if(P){ sb.par=P.id; sb.aft=(a.it.st||a.it.sb).id; }
+      (g.subs||(g.subs=[])).push(sb); touch('goals'); closeFloat(); openTrack(sb.id,{to:from,y:window.scrollY}); toast(P?'أُضيف داخل «'+mvShort(P.t)+'»، أضيفي خطواته من ＋':'أُضيف الهدف الفرعي، أضيفي خطواته من ＋');
     }
     nIn.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); save();}});
-    floatAt((a.y+b.y)/2+18,[h('b',{class:'tft'},'🎯 هدف فرعي جديد'),h('p',{class:'sub tiny'},'يصير فرعًا مستقلًا بجانب الأفرع الأخرى.'),nIn,
+    floatAt((a.y+b.y)/2+18,[h('b',{class:'tft'},'🎯 هدف فرعي جديد'),h('p',{class:'sub tiny'},P?'يُضاف داخل «'+mvShort(P.t)+'» على نفس الطريق.':'يصير فرعًا من الهدف الرئيسي.'),nIn,
       h('div',{class:'tfrow'},h('label',{class:'lbl'},'موعده (اختياري)'),dIn),
       h('div',{class:'row'},picLabel('صورة',function(v){src=v; emo=''; paint();}),btn('أيقونة جاهزة',{icon:'star',cls:'small',on:function(){iconPicker(function(e){emo=e; src=''; paint();},emo)}})),pv,
       h('div',{class:'row'},btn('إضافة',{icon:'plus',cls:'primary small',on:save}),btn('إلغاء',{cls:'ghost small',on:closeFloat}))]);
@@ -3564,9 +3632,9 @@ VIEWS.plan=function(root,meta){
         [{label:'إزالة من الخريطة',icon:'trash',danger:true,on:function(){g.steps=g.steps.filter(function(s){return s!==x}); touch('goals'); drawSteps(); prog();}}]); }
     var nm=kind==='sub'?(x.t||'هدف فرعي'):stepName(x);
     if(delAsk===x.id){ delAsk='';
-      return [{head:kind==='sub'?'حذف الهدف الفرعي؟ خطواته تبقى في «خطوات عامة».':'حذف هذه الخطوة نهائيًا؟'},
+      return [{head:kind==='sub'?'حذف الهدف الفرعي؟ خطواته'+(subKids(g,x).length?' وما بداخله':'')+' تبقى في «'+(subPar(g,x)?mvShort(subPar(g,x).t):'خطوات عامة')+'».':'حذف هذه الخطوة نهائيًا؟'},
         {label:'نعم، احذفي',icon:'trash',danger:true,on:function(){
-          if(kind==='sub'){g.steps.forEach(function(s){if(s.sub===x.id) s.sub=''}); g.subs=g.subs.filter(function(s){return s!==x}); fillSel();}
+          if(kind==='sub'){var up=subPar(g,x), uk=up?up.id:''; subKids(g,x).forEach(function(q){if(uk) q.par=uk; else delete q.par}); if(uk){ui.gTrack[g.id]=uk; ui.gBack=null;} g.steps.forEach(function(s){if(s.sub===x.id) s.sub=uk}); g.subs=g.subs.filter(function(s){return s!==x}); fillSel();}
           else {dropBlobs(x); g.steps=g.steps.filter(function(s){return s!==x}); if(x.lid){var li1=learnById(x.lid); if(li1&&li1.goal===g.id){li1.goal=''; touch('learn');}}}
           if(kind==='sub') dropBlobs(x);
           touch('goals'); drawSteps(); prog();}},
@@ -3593,13 +3661,19 @@ VIEWS.plan=function(root,meta){
       if(picOf(x)||x.emo) its.push({label:'إزالة الصورة',icon:'x',on:function(){clearPic(x); delete x.emo; touch('goals'); drawSteps();}});
     }
     if(has) its.push({label:'مسح الموعد',icon:'x',on:function(){x.d=''; if(kind==='step') x.tm=''; touch('goals'); paintLab(x.id);}});
-    if(kind==='step'&&g.subs.length){
-      its.push({head:'نقل إلى'});
-      if(x.sub) its.push({label:'خطوات عامة',icon:'right',on:function(){x.sub=''; touch('goals'); drawSteps();}});
-      g.subs.filter(function(sb){return sb.id!==x.sub}).forEach(function(sb){its.push({label:sb.t||'هدف فرعي',icon:'right',on:function(){x.sub=sb.id; touch('goals'); drawSteps();}})});
+    if(kind==='step'){
+      its.push({head:'نقل'});
+      function near(id,label){its.push({label:label,icon:'right',on:function(){mvRun([g],function(){mvPutSteps(g,[x],g,id); return {goal:g.id,open:1,track:trackOf(),keep:1}},'انتقلت الخطوة إلى «'+mvShort(label)+'»')}});}
+      if(x.sub) near('','خطوات عامة');
+      g.subs.filter(function(sb){return sb.id!==x.sub}).forEach(function(sb){near(sb.id,subPath(g,sb))});
+      its.push({label:'إلى هدف آخر أو فرع جديد…',icon:'right',on:function(){mvStepsGo(g,[x],trackOf())}});
+      its.push({label:'نقل عدة خطوات…',icon:'check',on:function(){var c=trackOf(); mvMany(g,goalOrder(g).filter(function(o){return o.st&&inTrack(o.st)===c}).map(function(o){return o.st}),c,x)}});
+      its.push({label:'تحويلها إلى هدف فرعي',icon:'flag',on:function(){mvStepToSub(g,x,trackOf())}});
     }
     if(kind==='sub'){
       if(mvInfoHas(x)) its.push({label:'تفاصيل محفوظة',icon:'flag',on:function(){mvInfo(x)}});
+      if(subPar(g,x)) its.push({label:'إخراجه بجانب الأفرع الرئيسية',icon:'right',on:function(){mvOut(g,x)}});
+      its.push({label:'إدخاله في هدف فرعي آخر',icon:'right',on:function(){mvInside(g,x)}});
       its.push({label:'تحويل إلى هدف رئيسي',icon:'flag',on:function(){mvUp(g,x)}});
       if(S.goals.length>1) its.push({label:'نقل إلى هدف رئيسي آخر',icon:'right',on:function(){mvTo(g,x)}});
     }
@@ -3622,27 +3696,31 @@ VIEWS.plan=function(root,meta){
   function trackOf(){var k=ui.gOpen[g.id]&&ui.gTrack[g.id]; if(!k) return ''; if(k!=='_'&&!(g.subs||[]).some(function(q){return q.id===k})) return ''; return k;}
   function paintHint(){hint.textContent=!ui.gOpen[g.id]?'اضغطي صورة الهدف لتفتح خريطته.':(!trackOf()?'اضغطي أي هدف فرعي لتطلع منه خطواته. وصورة الهدف تغلق الخريطة.':'اضغطي ＋ على الطريق لإضافة خطوة، واضغطي أي صورة أو رقم لخياراته.')}
   function openTrack(k,back){ ui.gBack=back?{at:k,to:back.to,y:back.y}:null; ui.gOpen[g.id]=1; ui.gTrack[g.id]=k; drawSteps(); paintHint(); prog(); if(k) setTimeout(function(){var f=steps.querySelector('.tnode,.tsub,.tstart'); if(f) try{f.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},60); }
+  function backTo(k){var y=ui.gBack&&ui.gBack.at===trackOf()?ui.gBack.y:null; openTrack(k); if(y!=null) setTimeout(function(){window.scrollTo(0,y)},80);}
   function faceOf(x){ var sp=picOf(x); if(!sp&&x.emo&&String(x.emo).indexOf('svg:')===0) sp=svgSrc(x.emo.slice(4)); return sp?h('i',{class:'tbp'},h('img',{src:sp,alt:''})):(x.emo?h('i',{class:'tbp'},x.emo):h('i',{class:'tbp plain'},ic('star'))); }
   var treePts=null, cover=h('div',{});
   function openMap(on){ ui.gOpen[g.id]=on?1:0; ui.gTrack[g.id]=''; drawSteps(); paintHint(); prog(); }
   function paintCover(){ var src=goalSrc(g); cover.replaceChildren(); cover.hidden=!!ui.gOpen[g.id]; if(cover.hidden) return;
     cover.append(h('button',{type:'button',class:'gcover','aria-expanded':'false','aria-label':'فتح خريطة الهدف: '+g.title,onclick:function(){openMap(1)}},src?h('img',{src:src,alt:''}):h('span',{class:'tart'},'🎯'),h('span',{class:'gcgo'},'🗺️ افتحي الخريطة'))); }
   function drawTree(){
-    var cur=trackOf(), src=goalSrc(g), pt=h('span',{}), nm=wrap3(g.title||'الهدف');
-    subPaints.push(function(){var q=goalProg(g); pt.textContent=g.done?'تحقق ✓':(q.t?n(q.pct)+'٪':'بدون خطوات');});
-    var root=h('button',{type:'button',class:'troot','aria-expanded':'true','aria-label':(cur?'الرجوع إلى أفرع الهدف: ':'إغلاق خريطة الهدف: ')+g.title,onclick:function(){ if(cur) openTrack(''); else openMap(0); }},src?h('img',{src:src,alt:''}):h('span',{class:'tart'},'🎯'),h('b',{},nm),pt);
+    var cur=trackOf(), par=cur&&cur!=='_'?subPar(g,subById(g,cur)):null, src=par?picOf(par)||(String(par.emo||'').indexOf('svg:')===0?svgSrc(par.emo.slice(4)):''):goalSrc(g), pt=h('span',{}), nm=wrap3(par?par.t||'هدف فرعي':g.title||'الهدف');
+    subPaints.push(function(){ if(par){var ps=subSteps(g,par); pt.textContent=par.done?'تحقق ✓':(ps.length?n(ps.filter(function(x){return x.done}).length)+' من '+n(ps.length):'بدون خطوات'); return;} var q=goalProg(g); pt.textContent=g.done?'تحقق ✓':(q.t?n(q.pct)+'٪':'بدون خطوات');});
+    var root=h('button',{type:'button',class:'troot','aria-expanded':'true','aria-label':(par?'الرجوع إلى: '+(par.t||''):(cur?'الرجوع إلى أفرع الهدف: ':'إغلاق خريطة الهدف: ')+g.title),onclick:function(){ if(par) backTo(par.id); else if(cur) openTrack(''); else openMap(0); }},src?h('img',{src:src,alt:''}):h('span',{class:'tart'},par?(par.emo||'⭐'):'🎯'),h('b',{},nm),pt);
     var RB=16+104+4+nm.split('\n').length*21+4+16+8; /* where the goal's name ends: every line starts below it */
     steps.append(root); treePts={y0:RB,y1:RB,b:[]};
     if(cur){ steps.append(h('button',{type:'button',class:'tback',onclick:function(){openTrack('')}},'كل الأفرع'));
-      var bk=ui.gBack; if(bk&&bk.at===cur){ var bs=bk.to==='_'?null:subById(g,bk.to); if(bs||bk.to==='_') steps.append(h('button',{type:'button',class:'tback tprev',onclick:function(){openTrack(bk.to); setTimeout(function(){window.scrollTo(0,bk.y)},80);}},h('span',{},'↩ رجوع إلى'),h('b',{},bs?(bs.t||'هدف فرعي'):'خطوات عامة'))); }
+      var mk=cur, ms=mk!=='_'?subById(g,mk):null, ml=ms?null:g.steps.filter(function(x){return inTrack(x)==='_'&&x.kind!=='pub'});
+      if(ms||ml.length) steps.append(h('button',{type:'button',class:'tback tmove','aria-label':ms?'نقل أو تحويل: '+(ms.t||''):'نقل خطوات',onclick:function(){ if(ms) mvAll(g,ms); else mvMany(g,goalOrder(g).filter(function(o){return o.st&&inTrack(o.st)==='_'}).map(function(o){return o.st}),'_',null); }},ms?'⇄ نقل الهدف':'⇄ نقل خطوات'));
+      var bk=ui.gBack, to=par?par.id:(bk&&bk.at===cur?bk.to:''), bs=to&&to!=='_'?subById(g,to):null;
+      if(bs||to==='_') steps.append(h('button',{type:'button',class:'tback tprev',onclick:function(){backTo(to)}},h('span',{},'↩ رجوع إلى'),h('b',{},bs?(bs.t||'هدف فرعي'):'خطوات عامة')));
       return RB; }
-    var L=byWhen(g.subs,whenKey).map(function(x){return {k:x.id,x:x,t:x.t||'هدف فرعي'}}), loose=realSteps(g).filter(function(x){return inTrack(x)==='_'}).length;
+    var L=byWhen(g.subs.filter(function(x){return !subPar(g,x)}),whenKey).map(function(x){return {k:x.id,x:x,t:x.t||'هدف فرعي'}}), loose=realSteps(g).filter(function(x){return inTrack(x)==='_'}).length;
     if(loose||!L.length||g.steps.some(function(x){return inTrack(x)==='_'})) L.push({k:'_',t:'خطوات عامة'});
     L.push({k:'+',t:'هدف فرعي'});
     var y=RB+26, hi=0;
     L.forEach(function(o,i){
       var right=i%2===0, x=right?75:25, d=h('span',{}), dl=o.x&&o.x.d?h('span',{class:'tdl'},'الموعد '+whenTxt(o.x.d,'')):null, tx=wrap3(o.t,20), hh=76+3+tx.split('\n').length*18+3+16+(dl?19:0);
-      if(o.k!=='+') subPaints.push(function(){var m=realSteps(g).filter(function(q){return inTrack(q)===o.k}), dn=m.filter(function(q){return q.done}).length; d.textContent=m.length?n(dn)+' من '+n(m.length):'بدون خطوات'; b.classList.toggle('done',o.x?!!o.x.done:!!(m.length&&dn===m.length));});
+      if(o.k!=='+') subPaints.push(function(){var m=o.x?subSteps(g,o.x):realSteps(g).filter(function(q){return inTrack(q)===o.k}), dn=m.filter(function(q){return q.done}).length, kd=o.x?subKids(g,o.x).length:0; d.textContent=(m.length?n(dn)+' من '+n(m.length):'بدون خطوات')+(kd?' · فيه '+(kd===1?'هدف فرعي':(kd===2?'هدفان':n(kd)+' أهداف')):''); b.classList.toggle('done',o.x?!!o.x.done:!!(m.length&&dn===m.length));});
       var b=h('button',{type:'button',class:'tbr'+(o.k==='+'?' add':''),style:'left:'+x+'%;top:'+y+'px;animation-delay:'+Math.min(i*35,250)+'ms','aria-label':o.k==='+'?'إضافة هدف فرعي':'مسار '+o.t,onclick:function(){if(o.k==='+') openSub(); else openTrack(o.k);}},
         o.x?faceOf(o.x):h('i',{class:'tbp plain'},o.k==='+'?ic('plus'):'👣'),h('b',{},tx),dl,d);
       steps.append(b); treePts.b.push([x,y+38,right?-42:42]); treePts.y1=y+38;
@@ -3660,9 +3738,12 @@ VIEWS.plan=function(root,meta){
     steps.append(svgEl(COMPASS,'tdeco tcomp'),svgEl(SUN,'tdeco tsun','right:4%;top:8px'));
     if(!cur){ mapPts=[]; steps.style.height=treeH+'px'; subPaints.forEach(function(f){f()}); setTimeout(drawPath,0); return; }
     var order=goalOrder(g).filter(function(it){return it.st&&inTrack(it.st)===cur});
+    if(csb) byWhen(subKids(g,csb),whenKey).forEach(function(c){ /* by its date; with no date, right where it was added */
+      var it={sb:c,kid:1}, at=-1; if(c.d) order.some(function(o,i){if(whenKey(o.st||o.sb)>whenKey(c)){at=i; return true;}}); else if(c.aft===csb.id) at=0; else if(c.aft) order.some(function(o,i){if((o.st||o.sb).id===c.aft){at=i+1; return true;}});
+      if(at<0) order.push(it); else order.splice(at,0,it); });
     var all=[csb?{sb:csb}:{start:1}].concat(order,[{end:1}]);
     function rOf(it){ var x=it.st||it.sb; if(it.end) return 24; if(it.start) return 29; if(it.sb) return picOf(x)||x.emo?34:31; if(x.kind==='rew'){var rw=rewById(x.rid); return rw&&picOf(rw)?31:24;} return picOf(x)||x.emo?30:19; }
-    function hOf(it){ var x=it.st||it.sb, t=it.start?'خطوات عامة':(it.end?((csb?csb.t:g.title)||'الهدف'):(it.sb?x.t:(x.kind==='rew'?'🎁 '+(rewById(x.rid)?rpLabel(rewById(x.rid)):'مكافأة محذوفة'):stepName(x)))); return Math.min(5,wrap3(t).split('\n').length)*16+16; }
+    function hOf(it){ var x=it.st||it.sb, t=it.start?'خطوات عامة':(it.end?((csb?csb.t:g.title)||'الهدف'):(it.sb?x.t:(x.kind==='rew'?'🎁 '+(rewById(x.rid)?rpLabel(rewById(x.rid)):'مكافأة محذوفة'):stepName(x)))); return Math.min(5,wrap3(t).split('\n').length)*16+(it.kid?32:16); }
     var py=0;
     mapPts=all.map(function(it,i){
       var key=it.start?'start':(it.end?'end':(it.st||it.sb).id), hv=hsh(g.id+':'+key), q=rOf(it), hf=Math.max(q,hOf(it)/2), x=i%2?22+hv%6:78-hv%6;
@@ -3700,6 +3781,11 @@ VIEWS.plan=function(root,meta){
       }
       var sp=picOf(x), se=!sp&&x.emo?(String(x.emo).indexOf('svg:')===0?svgSrc(x.emo.slice(4)):''):'', st2=!sp&&x.emo&&!se?x.emo:'';
       if(se) sp=se;
+      if(it.kid){
+        var kn=h('button',{type:'button',class:'tsub tkid mnode'+((sp||st2)?' hasimg':''),style:pos,'aria-label':'هدف فرعي داخل هذا المسار: '+(x.t||''),onclick:function(e){e.stopPropagation(); openTrack(x.id,{to:cur,y:window.scrollY});}},st2?h('span',{class:'tsubemo'},st2):(sp?h('img',{class:'tsubimg',src:sp,alt:''}):h('b',{},ic('star'))),h('i',{},ic('check')));
+        var kb=h('b',{}), kd2=h('span',{class:'tdate'}), kl=h('div',{role:'button',class:'tlab issub tkidlab '+side,style:lstyle,tabindex:'-1',onclick:function(e){e.stopPropagation(); kn.click();}},kb,kd2);
+        labs[x.id]={obj:x,kind:'sub',kid:1,node:kn,lab:kl,b:kb,d:kd2}; steps.append(kn,kl); paintLab(x.id); subPaints.push(function(){paintLab(x.id)}); return;
+      }
       var node=nodeMenu(x,kind,p,kind==='sub'?('هدف فرعي: '+(x.t||'')):('خيارات الخطوة '+n(num)),[st2?h('span',{class:'tsubemo'},st2):(kind==='sub'?(sp?h('img',{class:'tsubimg',src:sp,alt:''}):h('b',{},ic('star'))):(sp?h('img',{class:'tsubimg',src:sp,alt:''}):h('b',{},n(num)))),h('i',{},ic('check'))],kind==='sub'?('tsub'+((sp||st2)?' hasimg':'')):('tnode'+((sp||st2)?' hasimg':'')));
       var bb=h('b',{}), dd=h('span',{class:'tdate'}), pi=null;
       var lab=h('div',{role:'button',class:'tlab '+side+(kind==='sub'?' issub':''),style:lstyle,tabindex:'-1',onclick:function(e){e.stopPropagation(); node.click();}},pi,bb,dd);
@@ -5671,7 +5757,7 @@ VIEWS.todo=function(root,meta){
         function openLink(){
           lpanel.replaceChildren();
           var sel=h('select',{class:'txt','aria-label':'ربط المهمة'},h('option',{value:''},'بدون ربط')), og=h('optgroup',{label:'الأهداف (تصبح خطوة في الهدف)'}), oh=h('optgroup',{label:'العادات (إنجازها يضع علامة العادة)'});
-          S.goals.forEach(function(g){og.append(h('option',{value:'goal:'+g.id},g.title)); (g.subs||[]).forEach(function(sb){og.append(h('option',{value:'goal:'+g.id+'|'+sb.id},'　　↳ '+(sb.t||'هدف فرعي')))});}); HABITS.forEach(function(hb){oh.append(h('option',{value:'habit:'+hb.id},hb.name))});
+          S.goals.forEach(function(g){og.append(h('option',{value:'goal:'+g.id},g.title)); (g.subs||[]).forEach(function(sb){og.append(h('option',{value:'goal:'+g.id+'|'+sb.id},'　　↳ '+subPath(g,sb)))});}); HABITS.forEach(function(hb){oh.append(h('option',{value:'habit:'+hb.id},hb.name))});
           sel.append(og,oh); sel.value=(t.link&&t.link.t==='habit')?'habit:'+t.link.id:'';
           lpanel.append(h('div',{class:'field'},h('label',{class:'lbl'},'ربط هذه المهمة بـ'),sel),
             h('div',{class:'row'},btn('حفظ الربط',{icon:'check',cls:'primary',on:function(){
@@ -6063,7 +6149,7 @@ function stepChanged(g,st){
   if(st.hid&&st.d){var dq=parseKey(st.d); if(dq&&HABITS.some(function(x){return x.id===st.hid})&&isDone(st.hid,dq.getFullYear(),dq.getMonth(),dq.getDate())!==!!st.done) toggleHabit(st.hid,dq.getFullYear(),dq.getMonth(),dq.getDate());}
   if(st.lid){var li=learnById(st.lid); if(li&&!!li.done!==!!st.done){li.done=!!st.done; touch('learn');}}
   var sb=st.sub&&(g.subs||[]).filter(function(s){return s.id===st.sub})[0];
-  if(sb){var m=realSteps(g).filter(function(s){return s.sub===sb.id}); if(m.length) sb.done=m.every(function(s){return s.done});}
+  for(var up=sb,k9=0;up&&k9<8;up=subPar(g,up),k9++){var m=subSteps(g,up); if(m.length) up.done=m.every(function(s){return s.done});}
   checkRew(g); touch('goals');
   if(!st.done) return;
   var q=goalProg(g);
