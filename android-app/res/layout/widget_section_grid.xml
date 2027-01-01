@@ -10,7 +10,7 @@
         <ImageButton android:id="@+id/w_add" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/w_round" android:src="@drawable/w_plus" android:contentDescription="إضافة" />
     </LinearLayout>
     <FrameLayout android:layout_marginTop="6dp" android:layout_marginStart="10dp" android:layout_marginEnd="10dp" android:layout_marginBottom="10dp" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@drawable/w_board" android:padding="6dp">
-        <GridView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="match_parent" android:numColumns="auto_fit" android:columnWidth="128dp" android:stretchMode="columnWidth" android:horizontalSpacing="2dp" android:verticalSpacing="2dp" android:paddingTop="4dp" android:paddingBottom="6dp" android:clipToPadding="false" android:scrollbars="none" android:layoutDirection="rtl" />
+        <ListView android:id="@+id/w_list" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:paddingTop="4dp" android:paddingBottom="6dp" android:clipToPadding="false" android:scrollbars="none" android:layoutDirection="rtl" />
         <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:padding="16dp" android:textColor="@color/w_muted" android:textSize="15sp" />
     </FrameLayout>
 </LinearLayout>

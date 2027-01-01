@@ -45,7 +45,7 @@ public class SectionWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_count, left == 0 || info == null || info.optInt("one") == 1 ? "" : Store.ar(left));
         v.setTextViewText(R.id.w_empty, sec.isEmpty() ? "اضغطي هنا لاختيار القسم" : info == null ? "افتحي مخططي ليظهر القسم هنا" : info.optString("z"));
         v.setEmptyView(R.id.w_list, R.id.w_empty);
-        v.setRemoteAdapter(R.id.w_list, new Intent(c, SectionList.class).setData(Uri.parse("planner://section/" + id + "/" + sec + (info != null && info.optInt("g") == 1 ? "/g" : ""))).putExtra("sec", sec));
+        v.setRemoteAdapter(R.id.w_list, new Intent(c, SectionList.class).setData(Uri.parse("planner://section/" + id + "/" + sec + (info != null && info.optInt("g") == 1 ? "/g" : ""))).putExtra("sec", sec).putExtra("id", id));
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setData(Uri.parse("planner://open/" + id));
         v.setPendingIntentTemplate(R.id.w_list, info != null && info.optInt("tick") == 1 ? PendingIntent.getBroadcast(c, 0, new Intent(c, SectionWidget.class).setAction(ROW).setData(Uri.parse("planner://row/" + sec)).putExtra("sec", sec), MUTABLE) : PendingIntent.getActivity(c, 0, open, MUTABLE));
         PendingIntent app = sec.isEmpty() ? PendingIntent.getActivity(c, 0, new Intent(c, ChooseSection.class).setData(Uri.parse("planner://choose/" + id)).putExtra("id", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), FIXED)
@@ -65,6 +65,11 @@ public class SectionWidget extends AppWidgetProvider {
         for (int id : some) if (Store.section(c, id).isEmpty() && System.currentTimeMillis() - p.getLong("nextAt", 0) < 180000) { Store.section(c, id, p.getString("next", "")); p.edit().remove("nextAt").commit(); }
         refresh(c);
     }
+
+    /** How many cards fit side by side. */
+    static int columns(Context c, int id) { int w = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0); return w <= 0 ? 2 : w < 200 ? 1 : w < 430 ? 2 : 3; }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { refresh(c); }
 
     @Override public void onDeleted(Context c, int[] gone) { SharedPreferences.Editor e = c.getSharedPreferences("sections", 0).edit(); for (int id : gone) e.remove("w" + id); e.apply(); }
 
