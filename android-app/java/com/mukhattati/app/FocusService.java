@@ -102,7 +102,7 @@ public class FocusService extends Service {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.OPAQUE);
         p.setTitle("FocusLock"); if (Build.VERSION.SDK_INT >= 28) p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        try { wm.addView(root, p); } catch (RuntimeException e) { Log.w("FocusLock", e); quit(); }
+        try { asking = false; paint(); draw(); wm.addView(root, p); } catch (RuntimeException e) { Log.w("FocusLock", e); quit(); }
     }
     private void hide() { if (root != null && root.getParent() != null) try { wm.removeViewImmediate(root); } catch (RuntimeException e) { Log.w("FocusLock", e); } }
     private void quit() { h.removeCallbacksAndMessages(null); hide(); box(this).edit().clear().commit(); ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf(); if (live == this) live = null; }
