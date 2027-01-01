@@ -59,6 +59,7 @@ var NATIVE=window.NATIVE={
   ring:function(){ var l=this.isLate; this.isLate=false; if(!l&&!document.hidden) PL.ringStart({title:'منبه مخططي'}).catch(function(){}); },
   ringOff:function(){ PL.ringStop().catch(function(){}); },
   canLock:function(){return HAS?PL.state().then(function(r){return !!r.canLock;}).catch(function(){return false;}):Promise.resolve(false);},
+  quitAt:function(c){return HAS?PL.state().then(function(r){return String(c.end)===r.quitEnd?+r.quitAt:0;}).catch(function(){return 0;}):Promise.resolve(0);}, // when the emergency button ended this capsule
   askLock:function(){return PL.askLock();}, appInfo:function(){return PL.appInfo();},
   hush:function(){ if(this.on&&!document.hidden) LN.removeAllDeliveredNotifications().catch(function(){}); },
   capEnd:function(c){ if(!c&&document.hidden) return; cap=c; if(HAS){ var go=c&&!c.paused&&c.end>Date.now();
@@ -87,7 +88,8 @@ LN.createChannel({id:'timer_v1',name:'الكبسولة الجارية',importanc
 readPerm().catch(function(){});
 PL=C.registerPlugin?C.registerPlugin('Planner'):P.Planner;
 if(PL){ PL.addListener('ops',function(){pull();});
-  if(HAS){ PL.addListener('ring',function(){ if(!document.hidden&&W&&W.tick) W.tick(); });
+  if(HAS){ PL.addListener('focusoff',function(){ if(W&&W.capOff) W.capOff(); });
+    PL.addListener('ring',function(){ if(!document.hidden&&W&&W.tick) W.tick(); });
     PL.addListener('ringoff',function(){ var o=document.querySelector('.alarmov[role="alertdialog"]'); if(o&&!o.querySelector('.mhpic')) o.remove(); }); }
   addEventListener('load',function(){ setTimeout(pull,50); setTimeout(function(){PL.booted(); update();},1500); });
   document.addEventListener('visibilitychange',function(){ if(document.hidden) push(); else {pull(); update();} }); }

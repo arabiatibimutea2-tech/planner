@@ -68,7 +68,7 @@ public class PlannerPlugin extends Plugin {
     public void alarms(PluginCall call) { try { Alarms.set(getContext(), call.getString("which", "list"), call.getString("list", "[]")); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); } }
 
     @PluginMethod
-    public void state(PluginCall call) { JSObject r = new JSObject(); r.put("alarms", Alarms.all(getContext())); r.put("ringing", RingService.on()); r.put("locked", FocusService.on()); r.put("canLock", FocusService.allowed(getContext())); call.resolve(r); }
+    public void state(PluginCall call) { JSObject r = new JSObject(); r.put("alarms", Alarms.all(getContext())); r.put("ringing", RingService.on()); r.put("locked", FocusService.on()); android.content.SharedPreferences q = getContext().getSharedPreferences("focus-off", 0); r.put("quitEnd", String.valueOf(q.getLong("end", 0))); r.put("quitAt", String.valueOf(q.getLong("at", 0))); r.put("canLock", FocusService.allowed(getContext())); call.resolve(r); }
 
     @PluginMethod
     public void ringStart(PluginCall call) { try { if (!RingService.on()) RingService.start(getContext(), call.getString("title", ""), ""); call.resolve(); } catch (RuntimeException e) { call.reject(String.valueOf(e.getMessage())); } }

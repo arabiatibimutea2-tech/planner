@@ -3,7 +3,6 @@ package com.mukhattati.app;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -31,10 +30,10 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
-/** The focus capsule over the whole phone. Calls come through by themselves, and «حالة طارئة» opens the phone for five minutes. */
+/** The focus capsule over the whole phone. Calls come through by themselves, and «حالة طارئة» ends the focus at once. */
 public class FocusService extends Service {
-    private static final String CH = "focus_v1", BACK = "com.mukhattati.app.FOCUS_BACK";
-    private static final int ID = 900020, AWAY = 5 * 60000, AFTER = 95000;
+    private static final String CH = "focus_v1";
+    private static final int ID = 900020, AFTER = 95000;
     private static FocusService live;
     private final Handler h = new Handler(Looper.getMainLooper());
     private WindowManager wm;
@@ -42,7 +41,7 @@ public class FocusService extends Service {
     private TextView head, clock, task, small;
     private ProgressBar bar;
     private LinearLayout buttons;
-    private long end, total, away;
+    private long end, total;
     private String text = "";
     private boolean done;
 
@@ -51,8 +50,8 @@ public class FocusService extends Service {
     static boolean on() { return live != null; }
 
     static void start(Context c, long end, long total, String text) {
-        SharedPreferences b = box(c); boolean same = live != null && b.getLong("end", 0) == end;
-        b.edit().putLong("end", end).putLong("total", total).putString("text", text).putLong("away", same ? b.getLong("away", 0) : 0).commit();
+        SharedPreferences b = box(c);
+        b.edit().putLong("end", end).putLong("total", total).putString("text", text).commit();
         ContextCompat.startForegroundService(c, new Intent(c, FocusService.class));
     }
     static void off(Context c) { box(c).edit().clear().commit(); FocusService s = live; if (s != null) s.h.post(s::quit); }
@@ -64,8 +63,7 @@ public class FocusService extends Service {
     @Override public void onCreate() { super.onCreate(); live = this; wm = (WindowManager) getSystemService(WINDOW_SERVICE); }
 
     @Override public int onStartCommand(Intent in, int flags, int id) {
-        SharedPreferences b = box(this); end = b.getLong("end", 0); total = Math.max(1, b.getLong("total", 1)); text = b.getString("text", ""); away = b.getLong("away", 0);
-        if (in != null && BACK.equals(in.getAction())) leave(0);
+        SharedPreferences b = box(this); end = b.getLong("end", 0); total = Math.max(1, b.getLong("total", 1)); text = b.getString("text", "");
         done = false; try { note(); } catch (RuntimeException e) { Log.w("FocusLock", e); stopSelf(); return START_NOT_STICKY; }
         if (end <= System.currentTimeMillis() || !allowed(this)) { quit(); return START_NOT_STICKY; }
         h.removeCallbacksAndMessages(null); show(false); tick(); return START_STICKY;
@@ -73,13 +71,9 @@ public class FocusService extends Service {
 
     private void note() {
         if (Build.VERSION.SDK_INT >= 26) { NotificationChannel n = new NotificationChannel(CH, "قفل التركيز", NotificationManager.IMPORTANCE_LOW); n.setSound(null, null); getSystemService(NotificationManager.class).createNotificationChannel(n); }
-        boolean out = away > System.currentTimeMillis(); int f = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH).setSmallIcon(android.R.drawable.ic_lock_idle_lock).setOngoing(true).setContentTitle(out ? "حالة طارئة" : "قفل التركيز شغّال").setContentText(out ? "شاشة التركيز ترجع بعد ٥ دقائق" : text);
-        if (out) b.addAction(0, "ارجعي للتركيز", PendingIntent.getService(this, 75, new Intent(this, FocusService.class).setAction(BACK), f));
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH).setSmallIcon(android.R.drawable.ic_lock_idle_lock).setOngoing(true).setContentTitle("قفل التركيز شغّال").setContentText(text);
         ServiceCompat.startForeground(this, ID, b.build(), Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
     }
-
-    private void leave(long until) { away = until; box(this).edit().putLong("away", until).commit(); }
 
     private boolean calling() {
         int m = ((AudioManager) getSystemService(AUDIO_SERVICE)).getMode();
@@ -89,9 +83,8 @@ public class FocusService extends Service {
     private void tick() {
         h.removeCallbacks(next); long now = System.currentTimeMillis();
         if (now >= end + AFTER) { quit(); return; }
-        if (now >= end && !done) { done = true; if (away > now) { quit(); return; } paint(); }
-        if (!calling() && away > 0 && away <= now) { leave(0); note(); }
-        boolean want = !calling() && away <= now; if (want) { show(true); draw(); } else hide();
+        if (now >= end && !done) { done = true; paint(); }
+        if (!calling()) { show(true); draw(); } else hide();
         h.postDelayed(next, 1000 - now % 1000);
     }
     private final Runnable next = this::tick;
@@ -133,7 +126,11 @@ public class FocusService extends Service {
         if (done) { button("stop", "إيقاف المنبه", "#F08A74", Color.BLACK, () -> { RingService.stop(this); quit(); }); }
         else button("need", "حالة طارئة", "#40FFFFFF", Color.WHITE, this::out);
     }
-    private void out() { leave(System.currentTimeMillis() + AWAY); paint(); hide(); note(); tick(); }
+    private void out() { // the capsule ends with it; the page counts the minutes until now
+        long was = end; getSharedPreferences("focus-off", MODE_PRIVATE).edit().putLong("end", was).putLong("at", System.currentTimeMillis()).commit();
+        try { Alarms.set(this, "cap", "[]"); } catch (Exception e) { Log.w("FocusLock", e); }
+        quit(); PlannerPlugin.tell("focusoff");
+    }
     private void draw() {
         long left = Math.max(0, end - System.currentTimeMillis()), s = (left + 999) / 1000;
         head.setText(done ? "انتهت الكبسولة. أحسنتِ!" : "وقت التركيز"); clock.setText(ar(String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60)));
