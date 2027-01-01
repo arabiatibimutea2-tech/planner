@@ -5527,8 +5527,8 @@ function capPanel(day,t,onDone){
   var flcb=h('input',{type:'checkbox'}); flcb.checked=capFloatPref(); flcb.addEventListener('change',function(){capFloatSet(flcb.checked)});
   var NT=capNat(), lkcb=h('input',{type:'checkbox'}); lkcb.checked=capLockPref(); lkcb.addEventListener('change',function(){capLockSet(lkcb.checked)});
   p.append(h('label',{class:'lbl'},'مدة الكبسولة (بالدقائق)'),chips,
-    NT?(NT.strong?h('label',{class:'capflpref'},lkcb,h('span',{},'🔒 قفل الجوال لين يخلص الوقت (فيه زر «ضروري»)')):h('p',{class:'sub'},'🔒 قفل الجوال وقت التركيز يحتاج تثبيت نسخة التطبيق الجديدة.')):null,
-    capFloatOK()?h('label',{class:'capflpref'},flcb,h('span',{},'إظهار العداد عائمًا فوق التطبيقات عند الخروج')):null,
+    NT?(NT.strong?h('label',{class:'capflpref'},lkcb,h('span',{},'🔒 قفل الجوال لين يخلص الوقت (فيه زر «ضروري»)')):h('p',{class:'sub'},'🔒 قفل الجوال وقت التركيز يحتاج تثبيت نسخة التطبيق الجديدة.')):'',
+    capFloatOK()?h('label',{class:'capflpref'},flcb,h('span',{},'إظهار العداد عائمًا فوق التطبيقات عند الخروج')):'',
     h('div',{class:'row'},cust,btn('ابدئي',{icon:'check',cls:'primary small',on:function(){var m=Math.min(240,Math.max(1,Math.round(sel||25))), had=capCur(); onDone(); function go(lock){ capStart(day,t,m,lock); var c=capCur(); if(c&&c!==had&&!lock&&!capFl&&capFloatOK()&&capFloatPref()) capFloat(); }
       if(NT&&NT.strong&&lkcb.checked&&!(had&&!had.paused&&had.end>Date.now())) NT.canLock().then(function(ok){ if(ok) go(true); else capLockAsk(go); }); else go(false);}}),btn('إغلاق',{cls:'ghost small',on:onDone})));
   return p;
