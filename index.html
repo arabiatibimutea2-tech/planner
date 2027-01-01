@@ -150,6 +150,19 @@ select.txt{padding-block:0}
 .inkbtn{border:1.5px solid var(--line); background:var(--sheet); border-radius:14px; padding:6px; max-width:100%; display:block}
 .ink-prev{display:block; max-width:100%; max-height:220px; width:auto; height:auto}
 .inkrow{display:flex; gap:8px}
+.note.inkonly textarea.txt{height:46px!important; min-height:46px!important}
+.letter .inkbtn{border:0; background:transparent; padding:0}
+/* handwriting inside small cards and rows: part of the paper, no box and no big buttons; tap it to edit */
+:is(.snote,.pnote,.gift,.prow,.mrow) .note.hasink{gap:2px}
+:is(.snote,.pnote,.gift,.prow,.mrow) .inkrow{display:none}
+:is(.snote,.pnote,.gift,.prow,.mrow) .inkprev{align-items:stretch; order:-1}
+:is(.snote,.pnote,.gift,.prow,.mrow) .inkbtn{border:0; background:transparent; padding:0; border-radius:8px; width:100%; cursor:pointer}
+:is(.snote,.pnote,.gift,.prow,.mrow) .ink-prev{max-height:170px; margin:0 auto 0 0}
+:is(.prow,.mrow,.pnote) .ink-prev{max-height:72px}
+.stkcap canvas.inkshow{max-height:60px; margin:0 auto}
+[dir=rtl] :is(.snote,.pnote,.gift,.prow,.mrow) .ink-prev{margin:0 0 0 auto}
+:is(.prow,.mrow,.pnote) .hasink .penbtn{display:none}
+:is(.snote,.pnote,.gift,.prow,.mrow) .note.inkonly .txt{height:24px!important; min-height:24px!important; font-size:11.5px!important; font-weight:400!important; padding-block:0; opacity:.6; overflow:hidden; flex:none}
 
 /* home */
 .hero{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:26px; padding:16px 18px}
@@ -651,6 +664,10 @@ select.txt{padding-block:0}
 .sboard.ideas .snote .note-row{height:100%}
 .sboard.ideas .snote textarea.txt{height:100%!important; min-height:0; resize:none; overflow:auto; font-size:13px}
 .sboard.ideas .snote .sico{width:30px; height:30px}
+.sboard.ideas .snote:has(.hasink){aspect-ratio:auto; min-height:130px}
+.sboard.ideas .snote .note.hasink{flex:1 0 auto}
+.sboard.ideas .snote .note.hasink .note-row{height:auto}
+.sboard.ideas .snote .note.hasink:not(.inkonly) textarea.txt{height:auto!important; field-sizing:content; min-height:30px}
 .sboard.ideas .snote .nhead{min-height:30px}
 .snote .nhead .mbtn,.snote .nhead .iconbtn.mbtn{width:24px; height:24px; min-width:0; min-height:0; padding:0; background:transparent; border:0; box-shadow:none; border-radius:6px}
 .snote .nhead .mbtn .ic{width:16px; height:16px}
@@ -2261,13 +2278,13 @@ function importData(file){
 /* ---------- ink ---------- */
 var PW=1000, PH=700;
 function penColor(c,pal){return (pal&&pal[c])||getComputedStyle(document.documentElement).getPropertyValue('--pen-'+c).trim()||'#000'}
-function drawStrokes(ctx,strokes,ox,oy,k,pal){
-  ctx.lineCap='round'; ctx.lineJoin='round';
+function drawStrokes(ctx,strokes,ox,oy,k,pal,mn){
+  mn=mn||.6; ctx.lineCap='round'; ctx.lineJoin='round';
   strokes.forEach(function(s){
     var col=penColor(s.c,pal); ctx.strokeStyle=col; ctx.fillStyle=col; var p=s.p;
-    if(p.length<=3){ctx.beginPath(); ctx.arc((p[0]-ox)*k,(p[1]-oy)*k,Math.max(p[2]*k/2,.6),0,6.2832); ctx.fill(); return;}
+    if(p.length<=3){ctx.beginPath(); ctx.arc((p[0]-ox)*k,(p[1]-oy)*k,Math.max(p[2]*k/2,mn*.6),0,6.2832); ctx.fill(); return;}
     for(var i=3;i<p.length;i+=3){
-      ctx.lineWidth=Math.max(p[i+2]*k,.6); ctx.beginPath();
+      ctx.lineWidth=Math.max(p[i+2]*k,mn); ctx.beginPath();
       ctx.moveTo((p[i-3]-ox)*k,(p[i-2]-oy)*k); ctx.lineTo((p[i]-ox)*k,(p[i+1]-oy)*k); ctx.stroke();
     }
   });
@@ -2282,7 +2299,11 @@ function inkCanvas(strokes){
   var b=inkBox(strokes), k=1.5, c=document.createElement('canvas');
   c.width=Math.max(10,Math.ceil(b.w*k)); c.height=Math.max(10,Math.ceil(b.h*k)); c.className='ink-prev';
   c.setAttribute('role','img'); c.setAttribute('aria-label','كتابة بخط اليد');
-  drawStrokes(c.getContext('2d'),strokes,b.x,b.y,k); return c;
+  drawStrokes(c.getContext('2d'),strokes,b.x,b.y,k);
+  /* shown small, the lines would turn hair-thin: redraw them at a readable thickness for the size on screen */
+  if(window.ResizeObserver){ var was=0; new ResizeObserver(function(){ var w=c.clientWidth; if(!w||Math.abs(w-was)<2) return; was=w;
+    var x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); drawStrokes(x,strokes,b.x,b.y,k,null,1.5*c.width/w); }).observe(c); }
+  return c;
 }
 function inkView(id,cls){var b=id&&BLOBS[id]; if(!b||!b.strokes||!b.strokes.length) return null; var c=inkCanvas(b.strokes); c.classList.add('inkshow'); if(cls) c.classList.add(cls); return c}
 function r1(v){return Math.round(v*10)/10}
@@ -2380,9 +2401,12 @@ function noteField(o){
   f.value=obj[key]||'';
   f.addEventListener('input',function(){obj[key]=f.value; touch(sec); if(!single) autosize(f); if(o.onChange) o.onChange(f.value);});
   var pen=h('button',{type:'button',class:'penbtn','aria-label':'الكتابة بخط اليد',title:'اكتبي بخط اليد'},ic('pen'),h('span',{},'قلم'));
-  var prev=h('div',{class:'inkprev'});
+  var prev=h('div',{class:'inkprev'}), box=h('div',{class:'note'},h('div',{class:'note-row'},f,pen),prev);
+  function inkOnly(){box.classList.toggle('inkonly',box.classList.contains('hasink')&&!f.value.trim()&&document.activeElement!==f); f.placeholder=box.classList.contains('hasink')?'+ نص':(o.ph||'');}
+  f.addEventListener('focus',inkOnly); f.addEventListener('blur',inkOnly);
   function paint(){
-    prev.replaceChildren(); var id=obj[ik], b=id&&BLOBS[id];
+    prev.replaceChildren(); var id=obj[ik], b=id&&BLOBS[id], has=!!(b&&b.strokes&&b.strokes.length);
+    box.classList.toggle('hasink',has); inkOnly();
     if(b&&b.strokes&&b.strokes.length){
       prev.append(h('button',{type:'button',class:'inkbtn','aria-label':'تعديل الكتابة بخط اليد',onclick:edit},inkCanvas(b.strokes)),
         h('div',{class:'inkrow'},btn('تعديل',{icon:'pen',cls:'small ghost',on:edit}),
@@ -2398,7 +2422,7 @@ function noteField(o){
     }});
   }
   pen.addEventListener('click',edit); paint();
-  return h('div',{class:'note'},h('div',{class:'note-row'},f,pen),prev);
+  return box;
 }
 
 /* ---------- sections ---------- */
@@ -6526,7 +6550,7 @@ function winTile(w,i){
         art=h('span',{class:'stktxt'},cv);
       }
       var thx=isGrace(w)?((w.thanks||'').trim()||(w.thanksInk?'✎ بخط اليد':'')):'';
-      var cap=h('span',{class:'stkcap'},isGrace(w)?h('span',{class:'gracetag'},'🌸 نِعمة غير مكتوبة'):null,(photo||gsrc)&&tx?h('b',{},tx.length>60?tx.slice(0,58)+'…':tx):null,thx?h('span',{class:'gthanks'},'«'+(thx.length>60?thx.slice(0,58)+'…':thx)+'»'):null,h('span',{class:'stkmeta'},fmtFull(parseKey(w.at)||today())));
+      var cap=h('span',{class:'stkcap'},isGrace(w)?h('span',{class:'gracetag'},'🌸 نِعمة غير مكتوبة'):null,(photo||gsrc)&&tx?h('b',{},tx.length>60?tx.slice(0,58)+'…':tx):null,(photo||gsrc)?inkView(w.ink):null,thx?h('span',{class:'gthanks'},'«'+(thx.length>60?thx.slice(0,58)+'…':thx)+'»'):null,h('span',{class:'stkmeta'},fmtFull(parseKey(w.at)||today())));
       return h('button',{type:'button',class:'stk t-'+(isGrace(w)&&!gl?'rose':hue)+(i%2?' alt':(i%3===2?' alt2':'')),'aria-label':'إنجاز: '+(tx.slice(0,60)||'بدون عنوان')+'، '+fmtFull(parseKey(w.at)||today())+'. فتح',
         onclick:function(){showCard(w,{label:'تعديل',on:function(){ui.winEdit=w.id; if(location.hash.replace('#','')==='wins') rerender(); else go('wins'); window.scrollTo(0,0);}})}},art,cap);
 }
