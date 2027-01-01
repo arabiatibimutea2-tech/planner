@@ -5310,10 +5310,27 @@ function capCur(){return ui.cap!==undefined?ui.cap:(ui.cap=capGet())}
 function capsOf(day){return (S.caps&&S.caps[day])||[]}
 function capsFor(day,tid){return capsOf(day).filter(function(c){return c.tid===tid})}
 function capMinTxt(m){return m>=60?(n(Math.floor(m/60))+' س'+(m%60?' و'+n(m%60)+' د':'')):n(m)+' د'}
-function capStart(day,t,m){
+/* the lock lives in the Android app only. «strong» says that the installed APK has it */
+var CAPLK='mk_cap_lock';
+function capNat(){return window.NATIVE&&window.NATIVE.on?window.NATIVE:null}
+function capLockPref(){try{return localStorage.getItem(CAPLK)!=='0'}catch(e){return true}}
+function capLockSet(v){try{localStorage.setItem(CAPLK,v?'1':'0')}catch(e){}}
+function capLockAsk(go){
+  var N0=capNat(), old=document.querySelector('.alarmov'); if(old) old.remove(); var over=false;
+  function fin(lock){ if(over) return; over=true; document.removeEventListener('visibilitychange',back); ov.remove(); if(lock!==null) go(lock); }
+  function back(){ if(!document.hidden) N0.canLock().then(function(ok){if(ok){toast('تم الإذن ✓'); fin(true);}}); }
+  var ov=h('div',{class:'alarmov',role:'dialog','aria-label':'إذن قفل التركيز',onclick:function(e){if(e.target===ov) fin(null)}},h('div',{class:'alarmbox still lkbox'},h('b',{class:'alt'},'🔒 إذن مرة واحدة'),
+    h('p',{class:'sub'},'حتى تغطي الكبسولة الجوال كامل، فعّلي «الظهور فوق التطبيقات» لمخططي، ثم ارجعي هنا وتبدأ الكبسولة وحدها.'),
+    btn('فتح الإذن',{icon:'check',cls:'primary',on:function(){N0.askLock()}}),
+    h('p',{class:'sub'},'إذا كان الزر رماديًا أو ظهر «إعداد مقيّد»: افتحي معلومات التطبيق، ثم ⋮ فوق، ثم «السماح بالإعدادات المقيّدة»، وارجعي لفتح الإذن.'),
+    btn('معلومات التطبيق',{cls:'small',on:function(){N0.appInfo()}}),
+    h('div',{class:'row'},btn('ابدئي بدون قفل',{cls:'ghost',on:function(){fin(false)}}),btn('إلغاء',{cls:'ghost',on:function(){fin(null)}}))));
+  document.addEventListener('visibilitychange',back); document.body.append(ov);
+}
+function capStart(day,t,m,lock){
   var cur=capCur(); if(cur&&!cur.done){ if(!cur.paused&&cur.end>Date.now()){ toast('توجد كبسولة تعمل الآن. أوقفيها أولًا.'); return; } }
   capAudio();
-  capSet({day:day,tid:t.id,text:((t.text||t.t||'')+'').trim()||'مهمة',m:m,end:Date.now()+m*60000,paused:false,left:0});
+  capSet({day:day,tid:t.id,text:((t.text||t.t||'')+'').trim()||'مهمة',m:m,end:Date.now()+m*60000,paused:false,left:0,lock:!!lock});
   if(notifState()==='default') askNotif();
   capNoteOff=false; capPaint(); toast('بدأت كبسولة '+n(m)+' دقيقة');
 }
@@ -5508,9 +5525,12 @@ function capPanel(day,t,onDone){
   var cust=h('input',{class:'txt',type:'number',min:1,max:240,placeholder:'مدة أخرى','aria-label':'مدة أخرى بالدقائق'});
   cust.addEventListener('input',function(){if(+cust.value>0){sel=+cust.value; [].forEach.call(chips.children,function(x){x.setAttribute('aria-pressed','false')});}});
   var flcb=h('input',{type:'checkbox'}); flcb.checked=capFloatPref(); flcb.addEventListener('change',function(){capFloatSet(flcb.checked)});
+  var NT=capNat(), lkcb=h('input',{type:'checkbox'}); lkcb.checked=capLockPref(); lkcb.addEventListener('change',function(){capLockSet(lkcb.checked)});
   p.append(h('label',{class:'lbl'},'مدة الكبسولة (بالدقائق)'),chips,
+    NT?(NT.strong?h('label',{class:'capflpref'},lkcb,h('span',{},'🔒 قفل الجوال لين يخلص الوقت (فيه زر «ضروري»)')):h('p',{class:'sub'},'🔒 قفل الجوال وقت التركيز يحتاج تثبيت نسخة التطبيق الجديدة.')):null,
     capFloatOK()?h('label',{class:'capflpref'},flcb,h('span',{},'إظهار العداد عائمًا فوق التطبيقات عند الخروج')):null,
-    h('div',{class:'row'},cust,btn('ابدئي',{icon:'check',cls:'primary small',on:function(){var m=Math.min(240,Math.max(1,Math.round(sel||25))), had=capCur(); onDone(); capStart(day,t,m); var c=capCur(); if(c&&c!==had&&!capFl&&capFloatOK()&&capFloatPref()) capFloat();}}),btn('إغلاق',{cls:'ghost small',on:onDone})));
+    h('div',{class:'row'},cust,btn('ابدئي',{icon:'check',cls:'primary small',on:function(){var m=Math.min(240,Math.max(1,Math.round(sel||25))), had=capCur(); onDone(); function go(lock){ capStart(day,t,m,lock); var c=capCur(); if(c&&c!==had&&!lock&&!capFl&&capFloatOK()&&capFloatPref()) capFloat(); }
+      if(NT&&NT.strong&&lkcb.checked&&!(had&&!had.paused&&had.end>Date.now())) NT.canLock().then(function(ok){ if(ok) go(true); else capLockAsk(go); }); else go(false);}}),btn('إغلاق',{cls:'ghost small',on:onDone})));
   return p;
 }
 function capMonthCard(y,m){
