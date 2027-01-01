@@ -1751,6 +1751,7 @@ canvas.inkshow{display:block; max-width:100%; height:auto; max-height:140px; mar
 
 /* v106: publishing calendar */
 .pcmt{font-size:17px}
+#sync.syon{cursor:pointer; padding:8px 0; white-space:nowrap}
 .lktabs{display:flex; flex-wrap:wrap; gap:8px; padding:2px 2px 8px; margin-bottom:6px} .lkbox a.btn{color:var(--ink); text-decoration:none}
 .lktab{flex:none; display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:6px 11px; border-radius:99px; border:1.5px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-size:14px; cursor:pointer} .lktab small{font-size:12px; opacity:.75}
 .lktab[aria-pressed="true"]{background:var(--c,#2f6b4f); border-color:var(--c,#2f6b4f); color:#fff} .lktab.lkadd{border-style:dashed} .lktab svg{width:15px; height:15px} .pcte .svgico{width:18px; height:18px; display:block}
@@ -2038,7 +2039,10 @@ function goalSrc(g){var b=g.pic&&BLOBS[g.pic]; return (b&&b.src)||(g.img&&imgSrc
 /* ---------- storage ---------- */
 var store={mode:'pending',col:null,loaded:false,timers:{},chain:{},dirty:{},ver:{},pb:{}}, DL=null, appShown=false;
 var LS='planner-v1';
-function setNote(t){var e=$('#sync'); if(e) e.textContent=t}
+function setNote(t){var e=$('#sync'); if(!e) return; if(typeof syOn==='function'&&syOn()){ // once linked, this small word is all there is to see; a tap opens the details
+  var c=syGet(); t=syErr?'⚠️ المزامنة':syBusy?'🔄 جارٍ التزامن…':c.last?'🔄 متزامن '+syWhen(c.last).replace(/^اليوم /,''):'🔄 جارٍ أول رفع…'; e.classList.add('syon'); e.setAttribute('role','button'); e.tabIndex=0; e.onclick=syDlg; e.onkeydown=function(k){if(k.key==='Enter') syDlg()}; }
+  else if(e.onclick){ e.classList.remove('syon'); e.removeAttribute('role'); e.removeAttribute('tabindex'); e.onclick=e.onkeydown=null; }
+  e.textContent=t}
 var idb=null;
 function idbOpen(cb){try{var r=indexedDB.open('planner-v1',1); r.onupgradeneeded=function(){r.result.createObjectStore('kv')}; r.onsuccess=function(){cb(r.result)}; r.onerror=function(){cb(null)}; r.onblocked=function(){cb(null)};}catch(e){cb(null)}}
 function saveLocal(){
@@ -2157,14 +2161,14 @@ function syList(){var all=[]; function pg(t){return syReq(SYD+'files?spaces=appD
 function syRead(id){return syReq(SYD+'files/'+id+'?alt=media').then(function(x){return x.json()})}
 function sySend(name,obj,id){ var b='mk'+uid()+uid(), body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(id?{}:{name:name,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(obj)+'\r\n--'+b+'--';
   return syReq(SYU+(id?'/'+id:'')+'?uploadType=multipart&fields=id,version',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:body}).then(function(x){return x.json()}); }
-function syIdle(){return !isEditing()&&!document.querySelector('.alarmov,.lkov,.tpop')&&!(ui.cap&&document.querySelector('.capask'))}
+function syIdle(){return !isEditing()&&!document.querySelector('.alarmov:not(:has(.sycard)),.lkov,.tpop')&&!(ui.cap&&document.querySelector('.capask'))}
 function syTouched(){ syEd=Date.now(); sySet({ed:syEd}); syLater(4000); }
 function syLater(ms){ if(!syOn()) return; clearTimeout(syT); syT=setTimeout(function(){syRun()},ms); }
 function syTake(M,B){ // put the joined data in place of what is here
   var d=defaults(); SEC_KEYS.forEach(function(k){if(M.S[k]!=null) d[k]=M.S[k]}); S=d; var nb={}; Object.keys(M.M).forEach(function(id){ var x=B[id]||BLOBS[id]; if(x) nb[id]=x; }); BLOBS=nb; saveLocal(); refreshHabits(); render0(); }
 function render0(){var y=window.scrollY; render(); window.scrollTo(0,y)}
 function syRun(first){ // first: 'join' or 'take', chosen when a device is linked to data that is already there
-  if(!syOn()||store.mode!=='local') return Promise.resolve(false); if(syBusy){syAgain=true; return Promise.resolve(false);} syBusy=true; clearTimeout(syT);
+  if(!syOn()||store.mode!=='local') return Promise.resolve(false); if(syBusy){syAgain=true; return Promise.resolve(false);} syBusy=true; clearTimeout(syT); setNote('');
   return sySteps(first,0).then(function(ok){ syErr=''; syFail=0; if(ok) sySet({last:Date.now()}); return true; },function(e){ syFail++; var t=String(e&&e.message||e);
       syErr=e&&e.ask?'ask':/accessNotConfigured|has not been used|SERVICE_DISABLED/i.test(t)?'api':/storageQuota/i.test(t)?'full':e&&e.status?'server':''; if(!e||(!e.ask&&!e.status&&!/fetch|network|load failed/i.test(t))) syErr='server'; console.warn('SYNC',t); return false; })
     .then(function(r){ syBusy=false; setNote(syNote()); syPaint(); if(syAgain){syAgain=false; syLater(1500);} else if(!r&&syErr!=='ask'&&syErr!=='api') syLater(Math.min(300000,15000*syFail)); return r; });
@@ -2217,7 +2221,7 @@ function syLink(){ // first time on this device
   .catch(function(e){ var t=String(e&&e.message||e); console.warn('SYNC',t); toast(/accessNotConfigured|has not been used|SERVICE_DISABLED/i.test(t)?'باقي تفعيل Google Drive API في موقع جوجل':e&&e.ask?'ما اكتمل الدخول'+(t&&t!=='sign-in'?' ('+t.slice(0,60)+')':''):'تعذّر الاتصال. تأكدي من النت وحاولي مرة ثانية'); });
 }
 var syBox=null;
-function syPaint(){ if(!syBox||!syBox.isConnected) return; syBox.replaceChildren.apply(syBox,syCard()); }
+function syPaint(){ if(!syBox||!syBox.isConnected) return; if(!syOn()&&syBox.closest('.alarmov')){syBox.closest('.alarmov').remove(); rerender(); return;} syBox.replaceChildren.apply(syBox,syCard()); }
 function syCard(){
   var c=syGet(), head=h('h3',{class:'block-t'},'🔄 نفس بياناتي في الجوال والتاب');
   if(!syNat()) return [head,h('p',{class:'sub'},'تحتاج تثبيت نسخة التطبيق الجديدة.')];
@@ -2227,6 +2231,8 @@ function syCard(){
     h('div',{class:'row'},syErr==='ask'?btn('الدخول',{cls:'primary small',on:function(){syTok(true).then(function(){syErr=''; syRun(); syPaint();}).catch(function(){toast('ما اكتمل الدخول')})}}):btn('زامني الآن',{icon:'repeat',cls:'small',on:function(){toast('جارٍ المزامنة…'); syRun().then(function(ok){toast(ok?'تمت المزامنة ✓':'ما اكتملت. تأكدي من النت')})}}),
       confirmBtn('فصل هذا الجهاز','تأكيد الفصل؟ بياناتك تبقى هنا','x',function(){sySet({on:0}); syB={}; syErr=''; syKv('sync','{}'); setNote(syNote()); syPaint(); toast('انفصل الجهاز، وبياناتك باقية فيه');},'small ghost'))];
 }
+function syDlg(){ var old=document.querySelector('.alarmov'); if(old) old.remove();
+  var ov=h('div',{class:'alarmov',role:'dialog','aria-label':'المزامنة',onclick:function(e){if(e.target===ov) ov.remove()}}); syBox=h('div',{class:'alarmbox still lkbox sycard'}); ov.append(syBox); document.body.append(ov); syPaint(); }
 function syInit(){ if(!syOn()) return; syLater(600); setInterval(function(){ if(!document.hidden&&navigator.onLine!==false) syLater(0); },60000); }
 document.addEventListener('visibilitychange',function(){ if(syOn()&&syNat()) syLater(document.hidden?0:300); }); addEventListener('online',function(){syLater(500)});
 
@@ -3091,7 +3097,7 @@ VIEWS.home=function(root,meta){
   root.append(tiles,secFile);
   var imp=h('input',{type:'file',accept:'application/json,.json',style:'display:none','aria-label':'اختيار ملف النسخة الاحتياطية'});
   imp.addEventListener('change',function(){var f=imp.files&&imp.files[0]; if(f) importData(f); imp.value='';});
-  if(window.NATIVE&&window.NATIVE.on){ syBox=h('section',{class:'card sycard'}); root.append(syBox); syPaint(); }
+  if(window.NATIVE&&window.NATIVE.on&&!syOn()){ syBox=h('section',{class:'card sycard'}); root.append(syBox); syPaint(); }
   root.append(h('section',{class:'card'},h('h3',{class:'block-t'},'نسخة احتياطية'),
     h('p',{class:'sub'},'احفظي بياناتك في ملف، أو استعيدي نسخة سابقة. يفيدك عند الانتقال إلى جهاز أو إلى النسخة المثبتة.'),
     h('div',{class:'row',style:'margin-top:10px'},btn('حفظ نسخة',{icon:'download',on:exportData}),
