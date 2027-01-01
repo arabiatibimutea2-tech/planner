@@ -40,6 +40,9 @@ public class TasksWidget extends AppWidgetProvider {
                 for (int j = 0; j < items.length(); j++) { all++; if (items.optJSONObject(j).optInt("d") == 1) done++; }
             }
         }
+        JSONObject top = Store.snap(c).optJSONObject("top"); String motto = top == null ? "" : top.optString("m"); int high = AppWidgetManager.getInstance(c).getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 999);
+        v.setViewVisibility(R.id.w_hero, motto.isEmpty() || (high > 0 && high < 190) ? View.GONE : View.VISIBLE); v.setTextViewText(R.id.w_motto, motto);
+        android.graphics.Bitmap girl = top == null ? null : Store.icon(Store.icons(c), top.optString("c")); if (girl != null) v.setImageViewBitmap(R.id.w_girl, girl); v.setViewVisibility(R.id.w_girl, girl == null ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.w_day, day == null ? "مهام اليوم" : day.optString("l"));
         v.setTextViewText(R.id.w_count, all == 0 ? "" : Store.ar(done) + " من " + Store.ar(all));
         v.setProgressBar(R.id.w_bar, Math.max(1, all), done, false);
@@ -51,11 +54,13 @@ public class TasksWidget extends AppWidgetProvider {
         v.setPendingIntentTemplate(R.id.w_list, PendingIntent.getBroadcast(c, 2, new Intent(c, TasksWidget.class).setAction(ROW), PendingIntent.FLAG_UPDATE_CURRENT | mutable));
         Intent open = new Intent(c, MainActivity.class).putExtra("go", "todo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent app = PendingIntent.getActivity(c, 3, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.w_head, app); v.setOnClickPendingIntent(R.id.w_empty, app);
+        v.setOnClickPendingIntent(R.id.w_head, app); v.setOnClickPendingIntent(R.id.w_hero, app); v.setOnClickPendingIntent(R.id.w_empty, app);
         Intent add = new Intent(c, QuickAdd.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         v.setOnClickPendingIntent(R.id.w_add, PendingIntent.getActivity(c, 4, add, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
     }
+
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) { refresh(c); }
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] some) { refresh(c); }
 

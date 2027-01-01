@@ -38,6 +38,11 @@ final class Store {
 
     static synchronized JSONObject icons(Context c) { try { return new JSONObject(read(c, "icons.json")); } catch (Exception e) { return new JSONObject(); } }
 
+    static android.graphics.Bitmap icon(JSONObject icons, String key) {
+        if (key == null || key.isEmpty() || !icons.has(key)) return null;
+        try { byte[] b = android.util.Base64.decode(icons.optString(key), android.util.Base64.DEFAULT); return android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length); } catch (Exception e) { return null; }
+    }
+
     static synchronized JSONArray ops(Context c) { try { return new JSONArray(read(c, "ops.json")); } catch (Exception e) { return new JSONArray(); } }
 
     /** The page's newest state. What was tapped and is not yet in the page stays on top of it. */

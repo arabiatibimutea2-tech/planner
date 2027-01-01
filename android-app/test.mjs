@@ -57,6 +57,7 @@ ok('system offers the widget', await tapOn(/text="Add to home screen"|text="Add 
 adb('shell input keyevent 3'); await wait(4000); shot('w2-home');
 let x = ui(); if (!/TICKME/.test(x)) { adb('shell input swipe 900 1200 150 1200 200'); await wait(3000); x = ui(); shot('w2b-page2'); }
 ok('widget shows tasks', /TICKME/.test(x) || /TESTEDIT/.test(x), (x.match(/text="[^"]+"/g) || []).slice(0, 40).join(' '));
+ok('the phrase stands over the tasks', /كل يوم ممكن تكون بداية جديدة/.test(ui()));
 await kill(); await wait(1000);
 const showWidget = async () => { for (const to of [[900, 150], [150, 900]]) { if (/w_list|w_head/.test(ui())) return; adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } };
 await showWidget();
@@ -86,7 +87,7 @@ await p.evaluate(() => { location.hash = 'ideas'; }); await wait(800); await p.e
 await pin('ideas'); shot('i0-section'); ok('system offers the ideas widget', await tapOn(/text="Add to home screen"/i, 4000));
 await pin('shop'); shot('i1-pin'); ok('system offers the shopping widget', await tapOn(/text="Add to home screen"/i, 4000)); adb('shell input keyevent 3'); await wait(4000);
 const show = async re => { for (const to of [null, [900, 150], [900, 150], [900, 150], [150, 900], [150, 900], [150, 900]]) { if (to) { adb(`shell input swipe ${to[0]} 1500 ${to[1]} 1500 200`); await wait(2500); } if (re.test(ui())) return true; } return false; };
-ok('shopping on the home screen', await show(/SHOPONE/)); shot('i2-shop'); ok('ideas on the home screen', await show(/IDEAONE/)); shot('i3-ideas'); await kill(); await show(/IDEAONE/);
+ok('shopping on the home screen', await show(/SHOPONE/)); shot('i2-shop'); ok('ideas on the home screen', await show(/IDEAONE/)); shot('i3-ideas'); ok('cards side by side like the planner', /class="android.widget.GridView"/.test(ui())); await kill(); await show(/IDEAONE/);
 ok('plus opens the idea sheet', await tapOn(/content-desc="فكرة جديدة"/, 4000)); shot('i4-quick');
 adb('shell input text IDEATWO'); await wait(1000); await tapOn(/resource-id="[^"]*q_save"/, 3500); ok('new idea in the widget', /text="IDEATWO"/.test(ui())); shot('i5-added');
 await show(/SHOPONE/); ok('buying a thing takes it off', await tapOn(/text="SHOPONE/) && !/text="SHOPONE/.test(ui()) && /تراجع عن/.test(ui())); shot('i6-bought');
@@ -96,24 +97,6 @@ ok('tap an idea opens it', await tapOn(/text="IDEAONE/, 9000)); p = await open()
 ok('planner is on the ideas, with the new one first', await p.evaluate(() => location.hash === '#ideas' && document.querySelector('.snote textarea').value === 'IDEATWO'), await p.evaluate(() => location.hash));
 await p.evaluate(() => { location.hash = 'shop'; }); await wait(1500); ok('planner took the purchase', await p.evaluate(() => document.querySelector('[data-id="sh1"]').classList.contains('isdone') && !document.querySelector('[data-id="sh2"]').classList.contains('isdone')));
 await p.evaluate(() => { location.hash = 'todo'; }); await wait(1500);
-// ---- قفل التركيز ----
-adb('logcat -c'); adb(`shell appops set ${PKG} SYSTEM_ALERT_WINDOW allow`);
-const over = () => /Window\{[^}]* FocusLock\}/.test(adb('shell dumpsys window windows'));
-const press = async t => { const L = [...adb('logcat -d -s FocusLock:I').matchAll(/button (\w+) (\d+) (\d+)/g)].filter(m => m[1] === t).pop(); if (!L) return false; adb(`shell input tap ${L[2]} ${L[3]}`); await wait(2500); return true; };
-await p.evaluate(() => { const b = document.querySelector('[data-k="t:tst5"] .iconbtn[aria-haspopup], [data-k="t:tst5"] [aria-label*="خيارات"]'); b.click(); }); await wait(800);
-await p.evaluate(() => { [...document.querySelectorAll('.tpop button')].find(b => /كبسولة/.test(b.textContent)).click(); }); await wait(800); shot('f0-panel');
-ok('lock is offered', await p.evaluate(() => /قفل الجوال/.test(document.querySelector('.cappanel').textContent)));
-await p.evaluate(() => { const i = document.querySelector('.cappanel input[type=number]'); i.value = '4'; i.dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('.cappanel button')].find(b => /ابدئي/.test(b.textContent)).click(); });
-const lockEnd = Date.now() + 4 * 60000; await wait(4000); shot('f1-lock'); ok('focus covers the phone', over());
-adb('shell input keyevent 3'); await wait(2500); ok('also after Home', over()); adb('shell am start -a android.settings.SETTINGS'); await wait(3500); shot('f2-over-settings'); ok('also over another app', over());
-adb('emu gsm call 5551234'); await wait(6000); shot('f3-call'); ok('a call comes through', !over()); adb('emu gsm cancel 5551234'); await wait(5000); ok('and then the focus is back', over());
-ok('need button', await press('need')); shot('f4-need'); ok('call button', await press('call')); await wait(2000); shot('f5-dialer'); ok('the phone opens for a needed call', !over());
-await p.evaluate(() => Capacitor.Plugins.Planner.lock({ end: String(Date.now() + 999000), total: '999000', text: 'x' })); await wait(2500); ok('locks anew', over()); await press('need'); ok('the lock can be ended', await press('end') && !over());
-for (let i = 0; i < 60 && !ringing(); i++) await wait(5000); ok('capsule ends with the alarm', ringing() && Date.now() > lockEnd - 5000); shot('f6-end');
-await p.evaluate(() => Capacitor.Plugins.Planner.ringStop()); await wait(2500); ok('stop is obeyed', !ringing()); ok('volume is back', vol() === volWas);
-await p.evaluate(() => Capacitor.Plugins.Planner.lock({ end: String(Date.now() + 20000), total: '20000', text: 'آخر' })); await p.evaluate(() => Capacitor.Plugins.Planner.alarms({ which: 'cap', list: JSON.stringify([{ key: 'cap', at: Date.now() + 19000, title: 'انتهت الكبسولة', body: 'آخر' }]) }));
-await wait(24000); shot('f7-done'); ok('finished screen rings', over() && ringing()); await press('stop'); await wait(1500); ok('its button stops all', !over() && !ringing());
-p = await open(true); await p.evaluate(() => { document.querySelectorAll('.alarmov').forEach(x => x.remove()); location.hash = 'todo'; }); await wait(1500);
 // ---- التحديث التلقائي ----
 const up = await p.evaluate(() => Capacitor.Plugins.Planner.update({ channel: 'test' })); ok('newer page downloaded', up.ready === true, JSON.stringify(up));
 await kill(); p = await open(); ok('newer page is used and data is kept', /UPDATED/.test(await p.evaluate(() => document.title)) && /TESTEDIT/.test(await vals()) && /QUICKONE/.test(await vals()), await p.evaluate(() => document.title)); shot('w9-updated');
@@ -129,4 +112,22 @@ ok('reminder card opens with the app', await p.evaluate(() => !!document.querySe
 ok('edit kept after closing', /TESTEDIT/.test(await vals()));
 ok('updating keeps data', /Success/.test(adb('install -r mukhattati.apk')));
 p = await open(); ok('data after update', /TESTEDIT/.test(await vals()));
+// ---- قفل التركيز ----
+adb('logcat -c'); adb(`shell appops set ${PKG} SYSTEM_ALERT_WINDOW allow`);
+const over = () => adb('shell dumpsys window windows').split(/Window #\d+/).some(w => /^ Window\{[^}]* FocusLock\}/.test(w) && /isVisible=true/.test(w));
+await p.evaluate(() => { document.querySelectorAll('.alarmov').forEach(x => x.remove()); Capacitor.Plugins.Planner.ringStop(); location.hash = 'todo'; }); await wait(2500);
+const press = async t => { const L = [...adb('logcat -d -s FocusLock:I').matchAll(/button (\w+) (\d+) (\d+)/g)].filter(m => m[1] === t).pop(); if (!L) return false; adb(`shell input tap ${L[2]} ${L[3]}`); await wait(2500); return true; };
+await p.evaluate(() => { const b = document.querySelector('[data-k="t:tst5"] .iconbtn[aria-haspopup], [data-k="t:tst5"] [aria-label*="خيارات"]'); b.click(); }); await wait(800);
+await p.evaluate(() => { [...document.querySelectorAll('.tpop button')].find(b => /كبسولة/.test(b.textContent)).click(); }); await wait(800); shot('f0-panel');
+ok('lock is offered', await p.evaluate(() => /قفل الجوال/.test(document.querySelector('.cappanel').textContent)));
+await p.evaluate(() => { const i = document.querySelector('.cappanel input[type=number]'); i.value = '4'; i.dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('.cappanel button')].find(b => /ابدئي/.test(b.textContent)).click(); });
+const lockEnd = Date.now() + 4 * 60000; await wait(4000); shot('f1-lock'); ok('focus covers the phone', over());
+adb('shell input keyevent 3'); await wait(2500); ok('also after Home', over()); adb('shell am start -a android.intent.action.DIAL'); await wait(4000); shot('f2-over-app'); ok('also over another app', over());
+adb('emu gsm call 5551234'); await wait(6000); shot('f3-call'); ok('a call comes through', !over()); adb('emu gsm cancel 5551234'); await wait(5000); ok('and then the focus is back', over());
+ok('need button', await press('need')); shot('f4-need'); ok('call button', await press('call')); await wait(2000); shot('f5-dialer'); ok('the phone opens for a needed call', !over());
+await p.evaluate(() => Capacitor.Plugins.Planner.lock({ end: String(Date.now() + 999000), total: '999000', text: 'x' })); await wait(2500); ok('locks anew', over()); await press('need'); ok('the lock can be ended', await press('end') && !over());
+for (let i = 0; i < 60 && !ringing(); i++) await wait(5000); ok('capsule ends with the alarm', ringing() && Date.now() > lockEnd - 5000); shot('f6-end');
+await p.evaluate(() => Capacitor.Plugins.Planner.ringStop()); await wait(2500); ok('stop is obeyed', !ringing()); ok('volume is back', vol() === volWas);
+await p.evaluate(() => Capacitor.Plugins.Planner.lock({ end: String(Date.now() + 20000), total: '20000', text: 'آخر' })); await p.evaluate(() => Capacitor.Plugins.Planner.alarms({ which: 'cap', list: JSON.stringify([{ key: 'cap', at: Date.now() + 19000, title: 'انتهت الكبسولة', body: 'آخر' }]) }));
+await wait(24000); shot('f7-done'); ok('finished screen rings', over() && ringing()); await press('stop'); await wait(1500); ok('its button stops all', !over() && !ringing());
 await dev.close(); console.log(bad ? bad + ' failed' : 'ALL PASS'); process.exit(bad ? 1 : 0);

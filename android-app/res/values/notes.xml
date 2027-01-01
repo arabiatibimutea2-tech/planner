@@ -10,4 +10,17 @@
     <color name="n_blue">#DCE7F6</color>
     <color name="n_rose">#F5DBE6</color>
     <color name="n_olive">#E6ECC9</color>
+    <color name="h_green">#2F6B4F</color>
+    <color name="h_terracotta">#A8472F</color>
+    <color name="h_magenta">#B52468</color>
+    <color name="h_violet">#6A4FA3</color>
+    <color name="h_teal">#1B6F7A</color>
+    <color name="h_gold">#8A6212</color>
+    <color name="h_orange">#B4541A</color>
+    <color name="h_blue">#2F5FA3</color>
+    <color name="h_rose">#A8426C</color>
+    <color name="h_olive">#66761F</color>
+    <color name="w_sheet">#FFFEF9</color>
+    <color name="w_wood">#9A7648</color>
+    <color name="w_hero">#EFF3EE</color>
 </resources>

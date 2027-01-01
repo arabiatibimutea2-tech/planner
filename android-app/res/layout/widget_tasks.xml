@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/widget_bg" android:orientation="vertical" android:layoutDirection="rtl" android:paddingTop="12dp" android:clipToOutline="true">
+    <LinearLayout android:id="@+id/w_hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:layout_marginBottom="8dp" android:minHeight="60dp" android:gravity="center_vertical" android:background="@drawable/w_hero" android:paddingStart="14dp" android:paddingEnd="10dp" android:visibility="gone">
+        <TextView android:id="@+id/w_motto" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/w_ink" android:textSize="16sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:textAlignment="viewStart" />
+        <ImageView android:id="@+id/w_girl" android:layout_width="52dp" android:layout_height="56dp" android:layout_marginStart="8dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+    </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="12dp">
         <LinearLayout android:id="@+id/w_head" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:minHeight="44dp" android:gravity="center_vertical">
             <TextView android:id="@+id/w_day" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="مهام اليوم" android:textColor="@color/w_ink" android:textSize="17sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />

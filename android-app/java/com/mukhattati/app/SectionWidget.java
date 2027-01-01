@@ -37,13 +37,15 @@ public class SectionWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews view(Context c, int id) {
-        String sec = Store.section(c, id); JSONObject info = info(c, sec); RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_section); int left = 0;
-        JSONArray rows = info == null ? new JSONArray() : info.optJSONArray("r"); for (int i = 0; i < rows.length(); i++) if (rows.optJSONObject(i).optInt("d") == 0) left++;
+        String sec = Store.section(c, id); JSONObject info = info(c, sec); RemoteViews v = new RemoteViews(c.getPackageName(), info != null && info.optInt("g") == 1 ? R.layout.widget_section_grid : R.layout.widget_section); int left = 0;
+        JSONArray rows = info == null ? new JSONArray() : info.optJSONArray("r"); for (int i = 0; i < rows.length(); i++) if (rows.optJSONObject(i).optInt("d") == 0 && !rows.optJSONObject(i).has("cal")) left++;
         v.setTextViewText(R.id.w_title, sec.isEmpty() ? "مخططي" : info == null ? "" : info.optString("n"));
+        if (info != null && !info.optString("h").isEmpty()) SectionList.tint(c, v, R.id.w_title, SectionList.hue(info.optString("h")));
+        android.graphics.Bitmap face = info == null ? null : Store.icon(Store.icons(c), info.optString("c")); if (face != null) v.setImageViewBitmap(R.id.w_face, face); v.setViewVisibility(R.id.w_face, face == null ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.w_count, left == 0 || info == null || info.optInt("one") == 1 ? "" : Store.ar(left));
         v.setTextViewText(R.id.w_empty, sec.isEmpty() ? "اضغطي هنا لاختيار القسم" : info == null ? "افتحي مخططي ليظهر القسم هنا" : info.optString("z"));
         v.setEmptyView(R.id.w_list, R.id.w_empty);
-        v.setRemoteAdapter(R.id.w_list, new Intent(c, SectionList.class).setData(Uri.parse("planner://section/" + id + "/" + sec)).putExtra("sec", sec));
+        v.setRemoteAdapter(R.id.w_list, new Intent(c, SectionList.class).setData(Uri.parse("planner://section/" + id + "/" + sec + (info != null && info.optInt("g") == 1 ? "/g" : ""))).putExtra("sec", sec));
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setData(Uri.parse("planner://open/" + id));
         v.setPendingIntentTemplate(R.id.w_list, info != null && info.optInt("tick") == 1 ? PendingIntent.getBroadcast(c, 0, new Intent(c, SectionWidget.class).setAction(ROW).setData(Uri.parse("planner://row/" + sec)).putExtra("sec", sec), MUTABLE) : PendingIntent.getActivity(c, 0, open, MUTABLE));
         PendingIntent app = sec.isEmpty() ? PendingIntent.getActivity(c, 0, new Intent(c, ChooseSection.class).setData(Uri.parse("planner://choose/" + id)).putExtra("id", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), FIXED)
