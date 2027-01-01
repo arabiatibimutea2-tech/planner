@@ -2056,11 +2056,12 @@ function loadLocal(cb){
   });
 }
 function touch(sec){
+  syTouched();
   store.dirty[sec]=true; store.ver[sec]=(store.ver[sec]||0)+1; setNote('جارٍ الحفظ…');
   clearTimeout(store.timers[sec]); store.timers[sec]=setTimeout(function(){flush(sec)},600);
 }
 function flush(sec){
-  if(store.mode==='local'){saveLocal(); store.dirty[sec]=false; setNote('تُحفظ على هذا الجهاز فقط'); return;}
+  if(store.mode==='local'){saveLocal(); store.dirty[sec]=false; setNote(syNote()); return;}
   if(!store.col||!store.loaded){store.timers[sec]=setTimeout(function(){flush(sec)},1200); return;}
   var v=store.ver[sec], payload={d:clone(S[sec])};
   store.chain[sec]=(store.chain[sec]||Promise.resolve())
@@ -2120,6 +2121,114 @@ function initStore(){
     });
   }).catch(function(){localMode()});
 }
+
+/* ---------- the same data on the phone and the tablet ----------
+   One file with everything lives in the hidden app folder of the person's own Google Drive, pictures beside it.
+   Each device remembers what both last agreed on, so what was added, changed or deleted on either side is joined, not overwritten. */
+var SYK='mk_sync', syB=null, syBusy=false, syAgain=false, syT=null, syFail=0, syEd=0, syErr='', SYD='https://www.googleapis.com/drive/v3/', SYU='https://www.googleapis.com/upload/drive/v3/files';
+function syNat(){return window.NATIVE&&window.NATIVE.on&&window.NATIVE.gtoken?window.NATIVE:null}
+function syGet(){try{return JSON.parse(localStorage.getItem(SYK)||'null')||{}}catch(e){return {}}}
+function sySet(o){var c=syGet(); Object.keys(o).forEach(function(k){c[k]=o[k]}); try{localStorage.setItem(SYK,JSON.stringify(c))}catch(e){}}
+function syOn(){return !!(syGet().on&&syNat())}
+function syNote(){return syOn()?(syErr?'المزامنة متوقفة':'متزامن مع إيميلك'):'تُحفظ على هذا الجهاز فقط'}
+function syKv(k,v){return new Promise(function(ok,no){ if(!idb){ok(undefined); return;} try{ var t=idb.transaction('kv',v===undefined?'readonly':'readwrite'), q=v===undefined?t.objectStore('kv').get(k):t.objectStore('kv').put(v,k); if(v===undefined){q.onsuccess=function(){ok(q.result)}; q.onerror=function(){no(q.error)};} else {t.oncomplete=function(){ok()}; t.onerror=t.onabort=function(){no(t.error)};} }catch(e){no(e)} }); }
+function syHash(t){var a=2166136261,b=5381; for(var i=0;i<t.length;i++){var c=t.charCodeAt(i); a=Math.imul(a^c,16777619); b=(Math.imul(b,33)+c)|0;} return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)}
+var syHs=new WeakMap();
+function syBlobs(){var m={}; Object.keys(BLOBS).forEach(function(id){var o=BLOBS[id]; if(!o) return; var q=syHs.get(o); if(!q){q=syHash(stable(o)); syHs.set(o,q);} m[id]=q;}); return m}
+function syKey(x){ if(x&&typeof x==='object'&&!Array.isArray(x)){ if(x.kind==='pub'&&x.sid) return 'p:'+x.sid+'|'+x.d; if(x.lid) return 'l:'+x.lid; if(x.id!=null&&x.id!=='') return 'i:'+x.id; } return 'v:'+stable(x); }
+function syMap(a){var m=new Map(), c={}; (a||[]).forEach(function(x){var k=syKey(x); if(m.has(k)){c[k]=(c[k]||1)+1; k+='#'+c[k];} m.set(k,x)}); return m}
+function syJoin(b,l,r,mine){ // b what both had, l here, r there; mine: this side wins when both changed one value
+  var sl=stable(l), sr=stable(r); if(sl===sr) return l; var sb=stable(b); if(b!==undefined&&sb===sl) return r; if(b!==undefined&&sb===sr) return l;
+  if(l===undefined) return r; if(r===undefined) return l;
+  if(Array.isArray(l)&&Array.isArray(r)){
+    var B=syMap(Array.isArray(b)?b:[]), L=syMap(l), T=syMap(r), out=[], first=mine?L:T, other=mine?T:L;
+    first.forEach(function(x,k){ if(other.has(k)) out.push([k,syJoin(B.get(k),L.get(k),T.get(k),mine)]); else if(!(B.has(k)&&stable(B.get(k))===stable(x))) out.push([k,x]); });
+    var prev=null; other.forEach(function(x,k){ if(!first.has(k)&&!(B.has(k)&&stable(B.get(k))===stable(x))){ var at=prev===null?-1:out.findIndex(function(q){return q[0]===prev}); out.splice(at+1,0,[k,x]); } prev=k; });
+    return out.map(function(q){return q[1]}); }
+  if(l&&r&&typeof l==='object'&&typeof r==='object'&&!Array.isArray(l)&&!Array.isArray(r)){
+    var o={}, bb=b&&typeof b==='object'&&!Array.isArray(b)?b:{}; Object.keys(l).concat(Object.keys(r).filter(function(k){return !(k in l)})).forEach(function(k){ var v=syJoin(bb[k],l[k],r[k],mine); if(v!==undefined) o[k]=v; }); return o; }
+  return mine?l:r;
+}
+function syTok(ask){return syNat().gtoken(!!ask).then(function(r){ if(r&&r.token) return r.token; var e=new Error(r&&r.why||'sign-in'); e.ask=1; throw e; })}
+function syReq(url,o,again){ return syTok(false).then(function(t){ o=o||{}; var hd=Object.assign({},o.headers||{},{Authorization:'Bearer '+t}); return fetch(url,{method:o.method||'GET',headers:hd,body:o.body}).then(function(x){
+  if(x.status===401&&!again) return syNat().gclear(t).then(function(){return syReq(url,o,true)});
+  if(!x.ok) return x.text().then(function(tx){var e=new Error('HTTP '+x.status+' '+tx.slice(0,300)); e.status=x.status; throw e;}); return x; }); }); }
+function syList(){var all=[]; function pg(t){return syReq(SYD+'files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,version,modifiedTime)'+(t?'&pageToken='+encodeURIComponent(t):'')).then(function(x){return x.json()}).then(function(j){all=all.concat(j.files||[]); return j.nextPageToken?pg(j.nextPageToken):all;})} return pg('')}
+function syRead(id){return syReq(SYD+'files/'+id+'?alt=media').then(function(x){return x.json()})}
+function sySend(name,obj,id){ var b='mk'+uid()+uid(), body='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(id?{}:{name:name,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(obj)+'\r\n--'+b+'--';
+  return syReq(SYU+(id?'/'+id:'')+'?uploadType=multipart&fields=id,version',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:body}).then(function(x){return x.json()}); }
+function syIdle(){return !isEditing()&&!document.querySelector('.alarmov,.lkov,.tpop')&&!(ui.cap&&document.querySelector('.capask'))}
+function syTouched(){ syEd=Date.now(); sySet({ed:syEd}); syLater(4000); }
+function syLater(ms){ if(!syOn()) return; clearTimeout(syT); syT=setTimeout(function(){syRun()},ms); }
+function syTake(M,B){ // put the joined data in place of what is here
+  var d=defaults(); SEC_KEYS.forEach(function(k){if(M.S[k]!=null) d[k]=M.S[k]}); S=d; var nb={}; Object.keys(M.M).forEach(function(id){ var x=B[id]||BLOBS[id]; if(x) nb[id]=x; }); BLOBS=nb; saveLocal(); refreshHabits(); render0(); }
+function render0(){var y=window.scrollY; render(); window.scrollTo(0,y)}
+function syRun(first){ // first: 'join' or 'take', chosen when a device is linked to data that is already there
+  if(!syOn()||store.mode!=='local') return Promise.resolve(false); if(syBusy){syAgain=true; return Promise.resolve(false);} syBusy=true; clearTimeout(syT);
+  return sySteps(first,0).then(function(ok){ syErr=''; syFail=0; if(ok) sySet({last:Date.now()}); return true; },function(e){ syFail++; var t=String(e&&e.message||e);
+      syErr=e&&e.ask?'ask':/accessNotConfigured|has not been used|SERVICE_DISABLED/i.test(t)?'api':/storageQuota/i.test(t)?'full':e&&e.status?'server':''; if(!e||(!e.ask&&!e.status&&!/fetch|network|load failed/i.test(t))) syErr='server'; console.warn('SYNC',t); return false; })
+    .then(function(r){ syBusy=false; setNote(syNote()); syPaint(); if(syAgain){syAgain=false; syLater(1500);} else if(!r&&syErr!=='ask'&&syErr!=='api') syLater(Math.min(300000,15000*syFail)); return r; });
+}
+function syBase(){return syB?Promise.resolve(syB):syKv('sync').then(function(t){ try{syB=JSON.parse(t||'{}')}catch(e){syB={}} return syB; })}
+function sySteps(first,tries){
+  var files, heads, base;
+  return syBase().then(function(){return syList()}).then(function(L){ files=L; heads=L.filter(function(f){return f.name==='state'}).sort(function(a,b){return a.modifiedTime<b.modifiedTime?1:-1}); base=syB.now||null;
+    if(heads.length===1&&syB.file===heads[0].id&&syB.ver===heads[0].version) return null; // nothing new there
+    return Promise.all(heads.map(function(f){return syRead(f.id)})); }).then(function(Rs){
+    if(!Rs) return syBase().then(function(){return null});
+    var need={}, mine=syBlobs(), at={}; files.forEach(function(f){at[f.name]=f.id});
+    Rs.forEach(function(r){Object.keys(r.M||{}).forEach(function(id){ if(mine[id]!==r.M[id]&&at['b_'+id+'_'+r.M[id]]) need[id+'_'+r.M[id]]=at['b_'+id+'_'+r.M[id]]; })});
+    var got={}, q=Object.keys(need); function some(){ var part=q.splice(0,5); if(!part.length) return Promise.resolve(); return Promise.all(part.map(function(k){return syRead(need[k]).then(function(o){got[k]=o})})).then(some); }
+    return some().then(function(){return {Rs:Rs,got:got}}); }).then(function(X){
+    var changedHere=false;
+    if(X){
+      if(!first&&!syIdle()){ var w=new Error('busy'); w.busy=1; throw w; }
+      var cur={S:clone(S),M:syBlobs()}, out=cur; X.Rs.forEach(function(r,i){
+        var b=null; if(!first&&i===0){ var anc=[r.rev].concat(r.anc||[]); b=base&&anc.indexOf(base.rev)>=0?base:syB.prev&&anc.indexOf(syB.prev.rev)>=0?syB.prev:null; }
+        if(first==='take'&&i===0){ out={S:r.S,M:r.M}; return; }
+        var mineWins=!first&&(syGet().ed||0)>(r.at||0); out={S:syJoin(b?b.S:undefined,out.S,r.S,mineWins),M:syJoin(b?b.M:undefined,out.M,r.M,mineWins)}; });
+      var B={}, miss=[]; Object.keys(out.M).forEach(function(id){ var hv=out.M[id]; if(X.got[id+'_'+hv]) B[id]=X.got[id+'_'+hv]; else if(cur.M[id]!==hv){ if(cur.M[id]) out.M[id]=cur.M[id]; else miss.push(id); } }); miss.forEach(function(id){delete out.M[id]});
+      var r0=X.Rs[0]; if(r0){ var was=stable(cur); changedHere=stable(out)!==was; if(changedHere) syTake(clone(out),B);
+        syB.prev=syB.now||null; syB.now={rev:r0.rev,S:r0.S,M:r0.M}; syB.anc=[r0.rev].concat(r0.anc||[]).slice(0,60); syB.file=heads[0].id; syB.ver=heads[0].version; if(first==='join') sySet({ed:Date.now()}); } }
+    return syKv('sync',JSON.stringify(syB)).then(function(){ // send what the other side does not have
+      var here={S:clone(S),M:syBlobs()}, now=syB.now; if(now&&heads.length===1&&stable(now.S)===stable(here.S)&&stable(now.M)===stable(here.M)) return true;
+      var have={}; files.forEach(function(f){have[f.name]=1}); var send=Object.keys(here.M).filter(function(id){return !have['b_'+id+'_'+here.M[id]]&&BLOBS[id]}).map(function(id){return ['b_'+id+'_'+here.M[id],clone(BLOBS[id])]});
+      function up(){var p=send.splice(0,4); return p.length?Promise.all(p.map(function(q){return sySend(q[0],q[1])})).then(up):Promise.resolve();}
+      return up().then(function(){return heads[0]?syReq(SYD+'files/'+heads[0].id+'?fields=version').then(function(x){return x.json()}):null}).then(function(v){
+        if(v&&v.version!==syB.ver&&tries<4) return sySteps('',tries+1); // the other device was faster: join again
+        var rev=uid()+uid(), doc={v:1,rev:rev,anc:(syB.anc||[]).slice(0,60),at:Date.now(),by:syDev(),S:here.S,M:here.M};
+        return sySend('state',doc,heads[0]&&heads[0].id).then(function(f){ syB.prev=syB.now||null; syB.now={rev:rev,S:here.S,M:here.M}; syB.anc=[rev].concat(syB.anc||[]).slice(0,60); syB.file=f.id; syB.ver=f.version;
+          var old=Date.now()-14*864e5, gone=heads.slice(1).concat(files.filter(function(q){ var m=/^b_(.+)_([^_]+)$/.exec(q.name); return m&&here.M[m[1]]!==m[2]&&Date.parse(q.modifiedTime)<old; }).slice(0,20));
+          return syKv('sync',JSON.stringify(syB)).then(function(){return Promise.all(gone.map(function(q){return syReq(SYD+'files/'+q.id,{method:'DELETE'}).catch(function(){})}))}).then(function(){return true}); }); }); }); })
+  .catch(function(e){ if(e&&e.busy){syLater(5000); return false;} throw e; });
+}
+function syDev(){return Math.min(screen.width,screen.height)>=600?'التابلت':'الجوال'}
+function syWhen(t){ if(!t) return ''; var d=new Date(t), k=dkey(d); return (k===dkey(today())?'اليوم':fmtDate(d))+' '+fmtTime(pad2(d.getHours())+':'+pad2(d.getMinutes())); }
+function syLink(){ // first time on this device
+  toast('جارٍ الاتصال بإيميلك…'); return syTok(true).then(function(){return syReq(SYD+'about?fields=user(emailAddress)')}).then(function(x){return x.json()}).then(function(u){ var mail=u.user&&u.user.emailAddress||'';
+    return syList().then(function(L){ var f=L.filter(function(q){return q.name==='state'}).sort(function(a,b){return a.modifiedTime<b.modifiedTime?1:-1})[0]; return f?syRead(f.id):null; }).then(function(r){
+      function go2(how){ syB={}; return syKv('before-sync',JSON.stringify({app:'planner',v:1,at:new Date().toISOString(),S:S,B:BLOBS})).then(function(){ sySet({on:1,mail:mail,last:0}); syErr=''; toast('جارٍ نقل البيانات…'); return syRun(how); }).then(function(ok){ toast(ok?'تم الربط ✓ بياناتك الآن مع إيميلك':'ما اكتملت المزامنة. أعيد المحاولة وحدي'); render0(); }); }
+      if(!r) return go2('');
+      var old=document.querySelector('.alarmov'); if(old) old.remove();
+      var ov=h('div',{class:'alarmov',role:'dialog','aria-label':'بيانات موجودة'},h('div',{class:'alarmbox still lkpick'},h('b',{class:'alt'},'لقيت بياناتك في إيميلك'),h('p',{class:'sub'},'من '+(r.by||'جهاز آخر')+' · '+syWhen(r.at)+'. ماذا نفعل بالبيانات الموجودة هنا؟'),
+        [['take','📲','استخدمي بيانات الإيميل','يصير هذا الجهاز مثل '+(r.by||'الجهاز الآخر')+' تمامًا (الأفضل إذا كانت البيانات هنا قديمة)'],['join','🔗','ادمجي الاثنين','يبقى كل شيء من الجهازين، وقد تتكرر أشياء قديمة']].map(function(q){return h('button',{type:'button',class:'lkopt',onclick:function(){ov.remove(); go2(q[0]);}},h('span',{class:'lke','aria-hidden':'true'},q[1]),h('span',{},h('b',{},q[2]),h('small',{},q[3])))}),
+        btn('إلغاء',{cls:'ghost',on:function(){ov.remove()}})));
+      document.body.append(ov); }); })
+  .catch(function(e){ var t=String(e&&e.message||e); console.warn('SYNC',t); toast(/accessNotConfigured|has not been used|SERVICE_DISABLED/i.test(t)?'باقي تفعيل Google Drive API في موقع جوجل':e&&e.ask?'ما اكتمل الدخول'+(t&&t!=='sign-in'?' ('+t.slice(0,60)+')':''):'تعذّر الاتصال. تأكدي من النت وحاولي مرة ثانية'); });
+}
+var syBox=null;
+function syPaint(){ if(!syBox||!syBox.isConnected) return; syBox.replaceChildren.apply(syBox,syCard()); }
+function syCard(){
+  var c=syGet(), head=h('h3',{class:'block-t'},'🔄 نفس بياناتي في الجوال والتاب');
+  if(!syNat()) return [head,h('p',{class:'sub'},'تحتاج تثبيت نسخة التطبيق الجديدة.')];
+  if(!c.on) return [head,h('p',{class:'sub'},'اربطي الجهازين بنفس الإيميل، فيظهر أي تعديل في الثاني. بياناتك تُحفظ في مساحة خاصة داخل درايف حسابك.'),h('div',{class:'row'},btn('ربط بالإيميل',{icon:'check',cls:'primary',on:syLink}))];
+  var er={ask:'يحتاج الدخول مرة ثانية.',api:'باقي تفعيل Google Drive API في موقع جوجل.',full:'مساحة درايف ممتلئة.',server:'ما اكتملت آخر مزامنة، وتُعاد وحدها.'}[syErr];
+  return [head,h('p',{class:'sub'},'مربوط: ',h('bdi',{},c.mail||'إيميلك')),h('p',{class:'sub'},er?'⚠️ '+er:(c.last?'آخر مزامنة: '+syWhen(c.last)+' ✓':'لم تتم المزامنة بعد')),
+    h('div',{class:'row'},syErr==='ask'?btn('الدخول',{cls:'primary small',on:function(){syTok(true).then(function(){syErr=''; syRun(); syPaint();}).catch(function(){toast('ما اكتمل الدخول')})}}):btn('زامني الآن',{icon:'repeat',cls:'small',on:function(){toast('جارٍ المزامنة…'); syRun().then(function(ok){toast(ok?'تمت المزامنة ✓':'ما اكتملت. تأكدي من النت')})}}),
+      confirmBtn('فصل هذا الجهاز','تأكيد الفصل؟ بياناتك تبقى هنا','x',function(){sySet({on:0}); syB={}; syErr=''; syKv('sync','{}'); setNote(syNote()); syPaint(); toast('انفصل الجهاز، وبياناتك باقية فيه');},'small ghost'))];
+}
+function syInit(){ if(!syOn()) return; syLater(600); setInterval(function(){ if(!document.hidden&&navigator.onLine!==false) syLater(0); },60000); }
+document.addEventListener('visibilitychange',function(){ if(syOn()&&syNat()) syLater(document.hidden?0:300); }); addEventListener('online',function(){syLater(500)});
 
 /* ---------- files + backup ---------- */
 function saveFile(name,blob){
@@ -2982,6 +3091,7 @@ VIEWS.home=function(root,meta){
   root.append(tiles,secFile);
   var imp=h('input',{type:'file',accept:'application/json,.json',style:'display:none','aria-label':'اختيار ملف النسخة الاحتياطية'});
   imp.addEventListener('change',function(){var f=imp.files&&imp.files[0]; if(f) importData(f); imp.value='';});
+  if(window.NATIVE&&window.NATIVE.on){ syBox=h('section',{class:'card sycard'}); root.append(syBox); syPaint(); }
   root.append(h('section',{class:'card'},h('h3',{class:'block-t'},'نسخة احتياطية'),
     h('p',{class:'sub'},'احفظي بياناتك في ملف، أو استعيدي نسخة سابقة. يفيدك عند الانتقال إلى جهاز أو إلى النسخة المثبتة.'),
     h('div',{class:'row',style:'margin-top:10px'},btn('حفظ نسخة',{icon:'download',on:exportData}),
@@ -6463,7 +6573,7 @@ VIEWS.wins=function(root,meta){
 
 /* ---------- boot ---------- */
 try{document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="burnedge" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>')}catch(e){}
-startReminders(); (function w(){ if(appShown) capInit(); else setTimeout(w,80); })(); // after the saved data is there, or a capsule that ended meanwhile is lost
+startReminders(); (function w(){ if(appShown){capInit(); syInit();} else setTimeout(w,80); })(); // after the saved data is there, or a capsule that ended meanwhile is lost
 buildNav();
 ui.cur=routeId();
 window.addEventListener('hashchange',onHash);
