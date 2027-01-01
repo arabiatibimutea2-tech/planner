@@ -32,8 +32,10 @@ swap('function saveFile(name,blob){', 'function saveFile(name,blob){ if(NATIVE.o
 swap('function saveLocal(){', 'function saveLocal(){ NATIVE.changed();');
 swap("store.mode='local'; appShown=true; setNote('تُحفظ على هذا الجهاز فقط'); render();", "store.mode='local'; appShown=true; setNote('تُحفظ على هذا الجهاز فقط'); render(); NATIVE.changed(); if(NATIVE.on) remTick();");
 swap('function startReminders(){', 'function startReminders(){ NATIVE.watch(function(){return reminderItems(dkey(today()),dkey(addDays(today(),13)))});');
-swap('function startRinging(){', 'function startRinging(){ if(NATIVE.on&&document.hidden) return; NATIVE.hush();');
-swap('function stopRinging(){', 'function stopRinging(){ NATIVE.hush();');
+swap('function startRinging(){', 'function startRinging(){ if(NATIVE.on&&NATIVE.strong){NATIVE.ring(); return;} if(NATIVE.on&&document.hidden) return; NATIVE.hush();');
+swap('function stopRinging(){', 'function stopRinging(){ if(NATIVE.on&&NATIVE.strong) NATIVE.ringOff(); NATIVE.hush();');
+swap('function capFinish(c,quiet,full){', 'function capFinish(c,quiet,full){ if(!quiet) NATIVE.late({at:c.end,lead:0});');
+swap('function showNote(it){', 'function showNote(it){ NATIVE.late(it);');
 swap('function capSchedEnd(c){', 'function capSchedEnd(c){ if(NATIVE.on){NATIVE.capEnd(c); return;}');
 swap('if(v) capSchedEnd(v); else capOutsideClear();}', 'if(v) capSchedEnd(v); else {capOutsideClear(); if(NATIVE.on) NATIVE.capEnd(null);}}');
 swap("capReg().then(function(r){ if(!r||!r.showNotification) return;\n    r.showNotification('⏳ كبسولة: '", "if(NATIVE.on){NATIVE.capRun(c,c.paused?body:'تنتهي '+capEndTxt(c)); return;}\n  capReg().then(function(r){ if(!r||!r.showNotification) return;\n    r.showNotification('⏳ كبسولة: '");

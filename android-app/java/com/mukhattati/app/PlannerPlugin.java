@@ -15,6 +15,8 @@ public class PlannerPlugin extends Plugin {
     private static WeakReference<PlannerPlugin> live = new WeakReference<>(null);
     private String go = "";
 
+    static void tell(String what) { PlannerPlugin p = live.get(); if (p != null) p.notifyListeners(what, new JSObject()); }
+
     /** Something was done in the widget: tell the page, if it is there. */
     static void ping() { PlannerPlugin p = live.get(); if (p != null) p.notifyListeners("ops", new JSObject()); }
 
@@ -31,7 +33,7 @@ public class PlannerPlugin extends Plugin {
 
     @PluginMethod
     public void ops(PluginCall call) {
-        JSObject r = new JSObject(); r.put("ops", Store.ops(getContext()).toString()); r.put("go", go); go = ""; r.put("api", 2);
+        JSObject r = new JSObject(); r.put("ops", Store.ops(getContext()).toString()); r.put("go", go); go = ""; r.put("api", 3);
         r.put("placed", TasksWidget.ids(getContext()).length); call.resolve(r);
     }
 
@@ -59,5 +61,37 @@ public class PlannerPlugin extends Plugin {
     public void reload(PluginCall call) {
         String path = Updater.path(getContext()); call.resolve();
         if (!path.isEmpty()) getActivity().runOnUiThread(() -> getBridge().setServerBasePath(path));
+    }
+
+    // ---- alarms that ring for real, and the focus lock ----
+    @PluginMethod
+    public void alarms(PluginCall call) { try { Alarms.set(getContext(), call.getString("which", "list"), call.getString("list", "[]")); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); } }
+
+    @PluginMethod
+    public void state(PluginCall call) { JSObject r = new JSObject(); r.put("alarms", Alarms.all(getContext())); r.put("ringing", RingService.on()); r.put("locked", FocusService.on()); r.put("canLock", FocusService.allowed(getContext())); call.resolve(r); }
+
+    @PluginMethod
+    public void ringStart(PluginCall call) { try { if (!RingService.on()) RingService.start(getContext(), call.getString("title", ""), ""); call.resolve(); } catch (RuntimeException e) { call.reject(String.valueOf(e.getMessage())); } }
+
+    @PluginMethod public void ringStop(PluginCall call) { RingService.stop(getContext()); call.resolve(); }
+
+    @PluginMethod
+    public void askLock(PluginCall call) {
+        try { getActivity().startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getContext().getPackageName()))); call.resolve(); } catch (RuntimeException e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    /** Where Android keeps «allow restricted settings» for an app that did not come from a store. */
+    @PluginMethod
+    public void appInfo(PluginCall call) {
+        try { getActivity().startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getContext().getPackageName()))); call.resolve(); } catch (RuntimeException e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void lock(PluginCall call) {
+        try {
+            long end = Long.parseLong(call.getString("end", "0")), total = Long.parseLong(call.getString("total", "1"));
+            if (end <= System.currentTimeMillis()) FocusService.off(getContext()); else if (FocusService.allowed(getContext())) FocusService.start(getContext(), end, total, call.getString("text", "")); else { call.reject("permission"); return; }
+            call.resolve();
+        } catch (RuntimeException e) { call.reject(String.valueOf(e.getMessage())); }
     }
 }

@@ -92,7 +92,7 @@ function wApply(ops,go2){
   if(ops.length) saveLocal(); // at once, not after the usual pause
 }
 if(NATIVE.on){
-  NATIVE.widget({snap:wSnap,apply:wApply,ready:function(){return store.mode==='local'},editing:isEditing,toast:toast});
+  NATIVE.widget({snap:wSnap,apply:wApply,ready:function(){return store.mode==='local'},editing:isEditing,toast:toast,tick:remTick});
   document.head.append(h('style',{},'.sec-head{position:relative}.sec-head .sec-txt{padding-inline:76px;text-align:center}.wpin{border:1px solid var(--line,#d6ded6);background:none;color:var(--muted);font:inherit;font-size:12px;line-height:1;border-radius:14px;padding:7px 9px;cursor:pointer}.sec-head .wpin{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%)}'));
   var wPin=function(kind){NATIVE.push(); NATIVE.pin(kind).then(function(ok){if(!ok) toast('اضغطي مطولًا على شاشة الجوال، ثم «الأدوات»، ثم «مخططي»')})};
   SECS.forEach(function(sc){ if(sc.id==='home') return; var was=VIEWS[sc.id]; // each section carries its own button

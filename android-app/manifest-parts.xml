@@ -16,3 +16,15 @@
         <service android:name=".WidgetList" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
         <activity android:name=".ChooseSection" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" android:taskAffinity="" android:excludeFromRecents="true" />
         <activity android:name=".QuickAdd" android:exported="false" android:label="مهمة جديدة" android:theme="@style/QuickAdd" android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <receiver android:name=".Alarms" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service android:name=".RingService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".FocusService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Focus timer screen that the person turns on for a set time" />
+        </service>

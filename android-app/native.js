@@ -3,6 +3,7 @@
 'use strict';
 var C=window.Capacitor, P=(C&&C.Plugins)||{}, LN=P.LocalNotifications, CH='alarm_v1', CAP_RUN=900001, CAP_END=900002;
 var perm='default', items=null, timer=null, lastSig='', asked=false, cap=null, queue=Promise.resolve();
+var HAS=((C&&C.PluginHeaders)||[]).some(function(x){return x.name==='Planner'&&(x.methods||[]).some(function(m){return m.name==='ringStart'})}); // APK with real alarms and the focus lock
 var PL=null, W=null, wT=null, wSig='', wQ=Promise.resolve(), started=Date.now(), checkedAt=0;
 function later(f){queue=queue.then(f).catch(function(e){console.error('NATIVE',e&&e.message||e)}); return queue;}
 function mapPerm(r){var d=r&&r.display; return d==='granted'?'granted':d==='denied'?'denied':'default';}
@@ -18,6 +19,9 @@ function sync(){
   }).then(function(){
     if(perm!=='granted') return;
     var sig=JSON.stringify(L.map(function(x){return [x.it.key,x.at,x.it.title,x.it.body];})); if(sig===lastSig) return;
+    if(HAS) return LN.getPending().then(function(r){ // the old short notifications give way to real alarms
+      return r.notifications.length?LN.cancel({notifications:r.notifications.map(function(x){return {id:x.id};})}):null;
+    }).then(function(){ return PL.alarms({which:'list',list:JSON.stringify(L.map(function(x){return {key:x.it.key,at:x.at,title:(x.it.loud?'⏰ ':'تذكير: ')+x.it.title,body:x.it.body};}))}); }).then(function(){lastSig=sig;});
     return LN.getPending().then(function(r){
       var old=r.notifications.filter(function(x){return x.id>=1000000;}).map(function(x){return {id:x.id};});
       return old.length?LN.cancel({notifications:old}):null;
@@ -50,8 +54,17 @@ var NATIVE=window.NATIVE={
   api:1,
   pin:function(kind){return PL&&PL.pin?PL.pin({kind:kind||'tasks'}).then(function(r){return r.ok;}).catch(function(){return false;}):Promise.resolve(false);},
   push:push, pull:pull,
+  strong:HAS,
+  late:function(it){ this.isLate=HAS&&Date.now()-(it.at-it.lead*60000)>20000; }, // Android has rung for it already
+  ring:function(){ var l=this.isLate; this.isLate=false; if(!l&&!document.hidden) PL.ringStart({title:'منبه مخططي'}).catch(function(){}); },
+  ringOff:function(){ PL.ringStop().catch(function(){}); },
+  canLock:function(){return HAS?PL.state().then(function(r){return !!r.canLock;}).catch(function(){return false;}):Promise.resolve(false);},
+  askLock:function(){return PL.askLock();}, appInfo:function(){return PL.appInfo();},
   hush:function(){ if(this.on&&!document.hidden) LN.removeAllDeliveredNotifications().catch(function(){}); },
-  capEnd:function(c){ if(!c&&document.hidden) return; cap=c; later(function(){
+  capEnd:function(c){ if(!c&&document.hidden) return; cap=c; if(HAS){ var go=c&&!c.paused&&c.end>Date.now();
+      later(function(){return PL.alarms({which:'cap',list:JSON.stringify(go?[{key:'cap',at:c.end,title:'انتهت الكبسولة',body:c.text}]:[])});});
+      later(function(){return PL.lock(go&&c.lock?{end:String(c.end),total:String(c.m*60000),text:c.text}:{end:'0'});}); return; }
+    later(function(){
     return LN.cancel({notifications:[{id:CAP_END}]}).then(function(){
       if(c&&!c.paused&&perm==='granted'&&c.end>Date.now()) return LN.schedule({notifications:[note(CAP_END,'انتهت الكبسولة',c.text,c.end)]});
     }); }); },
@@ -74,6 +87,8 @@ LN.createChannel({id:'timer_v1',name:'الكبسولة الجارية',importanc
 readPerm().catch(function(){});
 PL=C.registerPlugin?C.registerPlugin('Planner'):P.Planner;
 if(PL){ PL.addListener('ops',function(){pull();});
+  if(HAS){ PL.addListener('ring',function(){ if(!document.hidden&&W&&W.tick) W.tick(); });
+    PL.addListener('ringoff',function(){ var o=document.querySelector('.alarmov[role="alertdialog"]'); if(o&&!o.querySelector('.mhpic')) o.remove(); }); }
   addEventListener('load',function(){ setTimeout(pull,50); setTimeout(function(){PL.booted(); update();},1500); });
   document.addEventListener('visibilitychange',function(){ if(document.hidden) push(); else {pull(); update();} }); }
 document.addEventListener('visibilitychange',function(){if(!document.hidden) readPerm().then(function(){NATIVE.changed();});});
