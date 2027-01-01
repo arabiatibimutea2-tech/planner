@@ -1,0 +1,75 @@
+/sdcard/s.png: 1 file pulled, 0 skipped. 7.5 MB/s (330459 bytes in 0.042s)
+PASS native bridge 
+PASS nothing under the status bar or off the side {"top":"0px","bottom":"0px","brand":12,"h":842,"sh":915,"over":0}
+PASS fonts inside the app 
+/sdcard/s.png: 1 file pulled, 0 skipped. 237.7 MB/s (1122070 bytes in 0.005s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 63.4 MB/s (335993 bytes in 0.005s)
+PASS restored data is shown 
+PASS reminder scheduled in Android [{"key":"t:tst1:2027-01-01","at":1798794420000,"title":"تذكير: TESTTASK قراءة","body":"مهمة · الفجر"}]
+PASS exact alarm 
+PASS restored task can be edited ["تذكير: TESTEDIT قراءة"]
+/sdcard/s.png: 1 file pulled, 0 skipped. 196.7 MB/s (464503 bytes in 0.002s)
+PASS backup file in Documents /sdcard/Documents:
+مخططي
+
+/sdcard/Documents/مخططي:
+planner-backup-2027-01-01.json
+
+PASS page gives the widget its rows 
+/sdcard/s.png: 1 file pulled, 0 skipped. 118.1 MB/s (141743 bytes in 0.001s)
+PASS system offers the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 231.7 MB/s (972340 bytes in 0.004s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 263.5 MB/s (972340 bytes in 0.004s)
+PASS widget shows tasks text="كل يوم ممكن تكون بداية جديدة" text="الجمعة ١ يناير" text="١ من ١٢" text="الفجر · الآن" text="باقي ٦" text="أستيقظ باكرًا" text="عادة" text="TESTEDIT قراءة" text="⏰ ٩:٠٧ ص" text="أسمع تلاوة القرآن" text="عادة" text="أتعلم ما ينفعني" text="عادة" text="أمارس الرياضة" text="عادة" text="أتناول أكلًا يفيد جسمي ويقويه" text="عادة" text="Phone" text="Messages" text="Chrome" text="مخططي"
+PASS the phrase stands over the tasks 
+PASS tap a task in the widget 
+PASS finished task leaves the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 233.9 MB/s (935065 bytes in 0.004s)
+PASS tap a goal step 
+PASS taps are kept while closed [{"t":"set","day":"2027-01-01","i":"t:tst4","v":1,"n":1798794012377},{"t":"set","day":"2027-01-01","i":"s:gs1","v":1,"n":1798794023376}]
+/sdcard/s.png: 1 file pulled, 0 skipped. 96.2 MB/s (933166 bytes in 0.009s)
+PASS undo brings it back [{"t":"set","day":"2027-01-01","i":"t:tst4","v":1,"n":1798794012377},{"t":"set","day":"2027-01-01","i":"s:gs1","v":1,"n":1798794023376},{"t":"set","day":"2027-01-01","i":"s:gs1","v":0,"n":1798794030556}]
+PASS tick it again 
+PASS plus opens the small sheet 
+/sdcard/s.png: 1 file pulled, 0 skipped. 152.2 MB/s (331594 bytes in 0.002s)
+/sdcard/s.png: 1 file pulled, 0 skipped. 194.7 MB/s (332475 bytes in 0.002s)
+PASS add 
+/sdcard/s.png: 1 file pulled, 0 skipped. 236.4 MB/s (919209 bytes in 0.004s)
+PASS quick task in the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 20.7 MB/s (973989 bytes in 0.045s)
+PASS header opens the app 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/s.png: 1 file pulled, 0 skipped. 7.6 MB/s (334480 bytes in 0.042s)
+PASS finished rows are hidden in the planner 
+PASS planner took the ticks [{"k":"h:wake","on":"false"},{"k":"t:tst1","on":"false"},{"k":"t:wmycrjcs7","on":"false"},{"k":"h:quran","on":"false"},{"k":"h:learn","on":"false"},{"k":"h:sport","on":"false"},{"k":"h:food","on":"false"},{"k":"t:tst2","on":"false"},{"k":"t:tst3","on":"false"},{"k":"t:tst4","on":"true"},{"k":"t:tst5","on":"false"},{"k":"s:gs1","on":"true"},{"k":"t:tst6","on":"true"}]
+PASS planner took the new task 
+PASS nothing left waiting 
+PASS page gives the widget its sections 
+PASS a button in every section 
+/sdcard/s.png: 1 file pulled, 0 skipped. 115.4 MB/s (155243 bytes in 0.001s)
+PASS system offers the ideas widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 126.0 MB/s (163154 bytes in 0.001s)
+PASS system offers the shopping widget 
+PASS shopping on the home screen 
+/sdcard/s.png: 1 file pulled, 0 skipped. 248.8 MB/s (1054849 bytes in 0.004s)
+PASS ideas on the home screen 
+/sdcard/s.png: 1 file pulled, 0 skipped. 244.4 MB/s (1023707 bytes in 0.004s)
+PASS cards side by side like the planner 443,443,931,931
+/sdcard/s.png: 1 file pulled, 0 skipped. 233.8 MB/s (1019620 bytes in 0.004s)
+PASS the cards scroll IDEAONE كورس في اليوتيوب لتعليم القراءة بالبطاقات -> IDEAONE كورس في اليوتيوب لتعليم القراءة بالبطاقات | مسابقة صغيرة للأطفال آخر كل أسبوع مع هدية بسيطة | فكرة رقم 4
+PASS plus opens the idea sheet 
+/sdcard/s.png: 1 file pulled, 0 skipped. 164.7 MB/s (280371 bytes in 0.002s)
+PASS new idea in the widget 
+/sdcard/s.png: 1 file pulled, 0 skipped. 245.8 MB/s (1020019 bytes in 0.004s)
+PASS buying a thing takes it off 
+/sdcard/s.png: 1 file pulled, 0 skipped. 248.4 MB/s (1050506 bytes in 0.004s)
+PASS undo 
+/sdcard/s.png: 1 file pulled, 0 skipped. 238.2 MB/s (1016423 bytes in 0.004s)
+PASS tap an idea opens it 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/s.png: 1 file pulled, 0 skipped. 6.7 MB/s (292379 bytes in 0.042s)
+PASS planner is on the ideas, with the new one first #ideas
+PASS planner took the purchase 
+PASS updating keeps data 
+PASS data after update 
+ALL PASS
