@@ -5327,6 +5327,12 @@ function capLockAsk(go){
     h('div',{class:'row'},btn('ابدئي بدون قفل',{cls:'ghost',on:function(){fin(false)}}),btn('إلغاء',{cls:'ghost',on:function(){fin(null)}}))));
   document.addEventListener('visibilitychange',back); document.body.append(ov);
 }
+/* «حالة طارئة» on the lock ends the capsule: the minutes until then count, the task stays open */
+var capAsking=false;
+function capQuitCheck(then){ var c=capCur(), NT=capNat(); if(!c||!c.lock||c.paused||!NT||!NT.quitAt){ if(typeof then==='function') then(); return; }
+  NT.quitAt(c).then(function(at){ if(capCur()!==c){return;} if(at){ var d=Math.max(0,Math.min(c.m,Math.round((c.m*60000-(c.end-at))/60000))); if(d>=1){c.m=d; capFinish(c,true);} else capSet(null); capPaint(); toast('حالة طارئة: توقفت الكبسولة'+(d>=1?' وحُسبت '+n(d)+' دقيقة':'')); } else if(typeof then==='function') then(); }); }
+function capWait(c){ var NT=capNat(); if(!c.lock||c.ok||c.paused||!NT||!NT.quitAt||c.end>Date.now()) return false;
+  if(!capAsking){ capAsking=true; capQuitCheck(function(){c.ok=1; capPaint();}); setTimeout(function(){capAsking=false;},1500); } return true; }
 function capStart(day,t,m,lock){
   var cur=capCur(); if(cur&&!cur.done){ if(!cur.paused&&cur.end>Date.now()){ toast('توجد كبسولة تعمل الآن. أوقفيها أولًا.'); return; } }
   capAudio();
@@ -5375,6 +5381,7 @@ function capPaint(){
   if(!capBar){capBar=h('div',{class:'capbar',dir:'rtl',lang:'ar',role:'timer','aria-live':'off'}); document.body.append(capBar);}
   if(!c){capBar.hidden=true; clearInterval(capT); capT=null; capOutsideClear(); return;}
   var left=capLeft(c);
+  if(capWait(c)) return;
   if(!c.paused&&left<=0){capFinish(c,false,true); capBar.hidden=true; return;}
   var s=Math.ceil(left/1000), mm=Math.floor(s/60), ss=s%60, frac=1-left/(c.m*60000);
   capBar.hidden=false;
@@ -5396,7 +5403,7 @@ function capStop(){
     h('button',{type:'button',onclick:function(){capPaint();}},'متابعة'));
   clearInterval(capT); capT=null; capBar.replaceChildren(box);
 }
-function capInit(){ var c=capCur(); if(c&&!c.paused&&c.end<=Date.now()){capFinish(c,true,true); toast('اكتملت كبسولة «'+c.text+'» أثناء غيابك وشُطبت المهمة'); } capPaint(); document.addEventListener('visibilitychange',function(){capNoteAt=0; capPaint();});
+function capInit(){ var c=capCur(); if(c&&!c.paused&&c.end>Date.now()) capQuitCheck(); if(c&&!c.paused&&c.end<=Date.now()&&!capWait(c)){capFinish(c,true,true); toast('اكتملت كبسولة «'+c.text+'» أثناء غيابك وشُطبت المهمة'); } capPaint(); document.addEventListener('visibilitychange',function(){capNoteAt=0; capPaint(); if(!document.hidden&&capCur()) capQuitCheck();});
   try{ if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};
     if(d.capClosed){capNoteOff=true; return;}
     if(d.capAction==='cap-pause') capToggle(true,d.at||Date.now()); else if(d.capAction==='cap-resume') capToggle(false,d.at||Date.now()); else if(d.capAction==='cap-stop'){capPaint(); if(capCur()) capStop();}
@@ -6456,7 +6463,7 @@ VIEWS.wins=function(root,meta){
 
 /* ---------- boot ---------- */
 try{document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="burnedge" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>')}catch(e){}
-startReminders(); capInit();
+startReminders(); (function w(){ if(appShown) capInit(); else setTimeout(w,80); })(); // after the saved data is there, or a capsule that ended meanwhile is lost
 buildNav();
 ui.cur=routeId();
 window.addEventListener('hashchange',onHash);
