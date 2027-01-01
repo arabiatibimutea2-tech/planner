@@ -61,6 +61,8 @@ var NATIVE=window.NATIVE={
   canLock:function(){return HAS?PL.state().then(function(r){return !!r.canLock;}).catch(function(){return false;}):Promise.resolve(false);},
   quitAt:function(c){return HAS?PL.state().then(function(r){return String(c.end)===r.quitEnd?+r.quitAt:0;}).catch(function(){return 0;}):Promise.resolve(0);}, // when the emergency button ended this capsule
   askLock:function(){return PL.askLock();}, appInfo:function(){return PL.appInfo();},
+  gtoken:((C&&C.PluginHeaders)||[]).some(function(x){return x.name==='Planner'&&(x.methods||[]).some(function(m){return m.name==='gtoken'})})?function(ask){return PL.gtoken({ask:!!ask});}:null, // Google sign-in for the phone and tablet
+  gclear:function(t){return PL.gclear({token:t}).catch(function(){});},
   hush:function(){ if(this.on&&!document.hidden) LN.removeAllDeliveredNotifications().catch(function(){}); },
   capEnd:function(c){ if(!c&&document.hidden) return; cap=c; if(HAS){ var go=c&&!c.paused&&c.end>Date.now();
       later(function(){return PL.alarms({which:'cap',list:JSON.stringify(go?[{key:'cap',at:c.end,title:'انتهت الكبسولة',body:c.text}]:[])});});
