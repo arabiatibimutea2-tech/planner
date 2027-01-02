@@ -74,7 +74,7 @@ function wSnap(){
   function pic(key,src){ key+='@L'; used[key]=1; jobs.push(wPic(key,src,true)); return key; }
   function face(it,o,extra,big){ // the row's picture: its own, else its icon, else the goal's or the habit's
     var key='', src='';
-    if(o&&picOf(o)){key=o.pic||'';src=picOf(o);} else if(o&&o.emo&&String(o.emo).indexOf('svg:')===0){key=o.emo;src=svgSrc(o.emo.slice(4));} else if(o&&o.emo){it.e=String(o.emo);return it;} else if(extra&&extra.src){key=extra.key;src=extra.src;}
+    if(o&&picOf(o)){key=o.pic||'';src=picOf(o);} else if(o&&o.emo&&String(o.emo).indexOf('my:')===0){src=mySrc(o.emo);if(src)key=o.emo+':'+src.length;} else if(o&&o.emo&&String(o.emo).indexOf('svg:')===0){key=o.emo;src=svgSrc(o.emo.slice(4));} else if(o&&o.emo){it.e=String(o.emo);return it;} else if(extra&&extra.src){key=extra.key;src=extra.src;}
     if(key&&src&&big&&bigs++<160){it.c=pic(key,src); return it;}
     if(key&&src){it.c=key; used[key]=1; jobs.push(wPic(key,src));} return it;
   }
